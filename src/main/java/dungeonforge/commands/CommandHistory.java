@@ -1,60 +1,44 @@
 package dungeonforge.commands;
 
+import dungeonforge.config.GameConfig;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 
+/**
+ * WEEK 7 -- the undo stack, and the replay log, from the same list of objects.
+ *
+ * The replay log is the capability nobody asked for. Because every action is an object with a
+ * description, "what did the player actually do?" is answerable -- which is exactly what you
+ * want attached to a bug report. Part D3 has you record a session and replay it.
+ */
 public class CommandHistory {
 
-    public static final int DEFAULT_MAX_UNDO = 20;
-
-    private final int maxUndoSize;
     private final Deque<Command> undoStack = new ArrayDeque<>();
-    private final List<Command> replayLog = new ArrayList<>();
+    private final List<String> replayLog = new ArrayList<>();
+    private final int maxDepth;
 
     public CommandHistory() {
-        this(DEFAULT_MAX_UNDO);
+        this.maxDepth = Math.max(1, GameConfig.getInstance().getInt("undoDepth"));
     }
 
-    public CommandHistory(int maxUndoSize) {
-        this.maxUndoSize = Math.max(1, maxUndoSize);
-    }
-
+    /** Every command that RAN gets logged; only undoable ones join the stack. */
     public void push(Command command) {
-        if (command == null) return;
-        replayLog.add(command);
+        replayLog.add(command.getDescription());
         if (!command.isUndoable()) return;
-
-        if (undoStack.size() >= maxUndoSize) {
-            undoStack.removeFirst();
-        }
-        undoStack.addLast(command);
+        undoStack.push(command);
+        while (undoStack.size() > maxDepth) undoStack.removeLast();
     }
 
     public boolean undoLast() {
-        if (undoStack.isEmpty()) {
-            return false;
-        }
-        Command last = undoStack.removeLast();
-        last.undo();
+        if (undoStack.isEmpty()) return false;
+        undoStack.pop().undo();
         return true;
     }
 
-    public boolean canUndo() {
-        return !undoStack.isEmpty();
-    }
-
-    public int undoSize() {
-        return undoStack.size();
-    }
-
-    public List<Command> getReplayLog() {
-        return Collections.unmodifiableList(replayLog);
-    }
-
-    public void clearUndo() {
-        undoStack.clear();
-    }
+    public int depth()              { return undoStack.size(); }
+    public List<String> replayLog() { return new ArrayList<>(replayLog); }
+    public void clear()             { undoStack.clear(); replayLog.clear(); }
 }

@@ -1,60 +1,46 @@
 package dungeonforge;
 
 import dungeonforge.commands.Command;
+import dungeonforge.commands.CommandHistory;
 import dungeonforge.commands.CommandParser;
 import dungeonforge.commands.GameContext;
-import dungeonforge.core.Combat;
-import dungeonforge.core.DungeonLevel;
-import dungeonforge.core.GameWorld;
-import dungeonforge.core.Monster;
-import dungeonforge.core.Player;
-import dungeonforge.core.Room;
 import dungeonforge.config.RandomSource;
+import dungeonforge.core.Combat;
+import dungeonforge.core.GameWorld;
+import dungeonforge.core.Player;
 import dungeonforge.events.AchievementSystem;
 import dungeonforge.events.CombatLog;
-import dungeonforge.events.DamageMeter;
 import dungeonforge.events.EventBus;
 import dungeonforge.events.EventType;
 import dungeonforge.events.GameEvent;
 import dungeonforge.events.GameEventListener;
-import dungeonforge.events.Quest;
 import dungeonforge.events.QuestTracker;
-import dungeonforge.items.Item;
-import dungeonforge.items.Potion;
 import dungeonforge.items.Hourglass;
-import net.sourceforge.argparse4j.ArgumentParsers;
-import net.sourceforge.argparse4j.inf.ArgumentParser;
-import net.sourceforge.argparse4j.inf.ArgumentParserException;
-import net.sourceforge.argparse4j.inf.Namespace;
+import dungeonforge.items.Potion;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 /**
- * WEEK 7 -- the game is now INTERACTIVE. You type; things happen.
+ * WEEK 7 -- the game loop, after COMMAND.
  *
- * ======================= THE PROBLEM, ALL IN ONE METHOD =======================
- * Look at gameLoop() below. It is an if/else chain and it is already unpleasant at eleven
- * verbs. Ask yourself, honestly, before you read the stories:
+ * Compare gameLoop() below with the Week 6 version. It went from about seventy lines of
+ * if/else to four lines, and it no longer knows what any verb means:
  *
- *   1. Where would you add "equip"?  And "save"?  This method grows forever.
- *   2. How would you add an ALIAS, so that "n" means "north"? Another condition on every
- *      branch that needs one.
- *   3. How would you add UNDO? Stop and actually think about this one. There is nowhere to
- *      put it, because nothing in this design REMEMBERS what just happened. The action was
- *      an if-branch, and an if-branch is not a thing you can keep.
- *   4. How would you record a session and replay it for a bug report? Same answer: there is
- *      nothing to record.
+ *     Command c = parser.parse(line, ctx);
+ *     c.execute();
+ *     history.push(c);
  *
- * Question 3 is the one that matters. Everything else is inconvenience; that one is
- * impossible. Write your answers in docs/evidence.md before you start.
- * =============================================================================
+ * The loop is now a thing that could drive ANY command set. --script proves it: the same
+ * three lines replay a recorded session with no interactive input at all.
  */
 public final class Main {
 
-    public static final String VERSION = "0.6.0";
+    public static final String VERSION = "0.7.0";
 
     private Main() { }
 
@@ -66,64 +52,60 @@ public final class Main {
                 =========================================""";
     }
 
-    public static void main(String[] args) {
-        ArgumentParser parser = ArgumentParsers.newFor("dungeonforge").build()
-                .defaultHelp(true)
-                .description("A turn-based dungeon crawler built one design pattern at a time.");
-
-        parser.addArgument("-n", "--playerName")
-                .dest("playerName").type(String.class).setDefault("Delver")
-                .help("The name of the player");
-        parser.addArgument("-s", "--seed")
-                .dest("seed").type(Long.class).setDefault(-1L)
-                .help("World seed; omit to use the value in config.json");
-
-        try {
-            Namespace res = parser.parseArgs(args);
-
-            Long seed = res.getLong("seed");
-            if (seed != null && seed >= 0) RandomSource.getInstance().reseed(seed);
-
-            System.out.println(banner());
-            System.out.println("  version " + VERSION + "   seed " + RandomSource.getInstance().getSeed());
-            System.out.println();
-
-            Player player = new Player(res.getString("playerName"));
-            player.addItem(new Potion("Small Healing Draught", 0.3, 20, 22));
-            GameWorld world = new GameWorld(player);
-
-            EventBus bus = new EventBus();
-            QuestTracker quests = new QuestTracker(bus);
-            AchievementSystem achievements = new AchievementSystem(bus);
-            CombatLog log = new CombatLog(200);
-            DamageMeter meter = new DamageMeter(bus, player, 0.25);
-            bus.subscribe(quests);
-            bus.subscribe(achievements);
-            bus.subscribe(log);
-            bus.subscribe(meter);
-            bus.subscribe(new ConsolePrinter());
-            player.addItem(new Hourglass("Chronomancer's Hourglass", 0.5, 100, 3));
-
-            GameContext ctx = new GameContext(world, player, bus, new Combat(bus));
-            CommandParser cmds = new CommandParser(quests, achievements);
-
-            gameLoop(cmds, ctx);
-
-        } catch (ArgumentParserException e) {
-            parser.handleError(e);
-            System.exit(1);
+    public static void main(String[] args) throws Exception {
+        String name = "Delver";
+        String script = null;
+        for (String a : args) {
+            if (a.startsWith("--seed="))        RandomSource.getInstance().reseed(Long.parseLong(a.substring(7).trim()));
+            else if (a.startsWith("--script=")) script = a.substring(9).trim();
+            else if (!a.startsWith("--"))       name = a;
         }
+
+        System.out.println(banner());
+        System.out.println("  version " + VERSION + "   seed " + RandomSource.getInstance().getSeed());
+        System.out.println();
+
+        Player player = new Player(name);
+        player.addItem(new Potion("Small Healing Draught", 0.3, 20, 22));
+        player.addItem(new Hourglass(2));                 // US-5.4
+        GameWorld world = new GameWorld(player);
+
+        EventBus bus = new EventBus();
+        QuestTracker quests = new QuestTracker(bus);
+        AchievementSystem achievements = new AchievementSystem(bus);
+        CombatLog log = new CombatLog(200);
+        bus.subscribe(quests);
+        bus.subscribe(achievements);
+        bus.subscribe(log);
+        bus.subscribe(new ConsolePrinter());
+
+        CommandHistory history = new CommandHistory();
+        GameContext ctx = new GameContext(world, player, bus, new Combat(bus), history);
+        CommandParser parser = new CommandParser(quests, achievements);
+
+        bus.message("Type 'help' for what you can do. You are carrying an hourglass -- 'use hourglass' rewinds a turn.");
+        parser.parse("look", ctx).execute();
+
+        if (script != null) {
+            runScript(parser, ctx, history, Files.readAllLines(Path.of(script)));
+        } else {
+            gameLoop(parser, ctx, history);
+        }
+
+        System.out.println();
+        System.out.println("  " + player.describe());
+        if (!player.isAlive()) System.out.println("  You die in the dark.");
+        System.out.println("  Actions this session: " + history.replayLog().size()
+                + "   |   undo stack depth: " + history.depth());
     }
 
-    /**
-     * TODO(week 7): eleven verbs, one method, and no way to take anything back.
-     */
-    private static void gameLoop(CommandParser parser, GameContext ctx) {
-
+    /** THE ENTIRE GAME LOOP. Four lines of work. */
+    private static void gameLoop(CommandParser parser, GameContext ctx, CommandHistory history) {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
 
         while (ctx.isRunning() && ctx.getPlayer().isAlive()) {
-            System.out.print("\n[HP " + ctx.getPlayer().getHp() + "/" + ctx.getPlayer().getMaxHp() + "] > ");
+            System.out.print("\n[HP " + ctx.getPlayer().getHp() + "/"
+                    + ctx.getPlayer().getMaxHp() + "] > ");
             System.out.flush();
 
             String line;
@@ -131,33 +113,29 @@ public final class Main {
             if (line == null) break;
             System.out.println();
 
-            Command command = parser.parse(line, ctx);
-            command.execute();
-            ctx.getHistory().push(command);
+            Command command = parser.parse(line, ctx);   // text  -> object
+            command.execute();                            // object -> effect
+            history.push(command);                        // object -> undo stack + replay log
         }
     }
 
-    private static String describe(GameWorld world, Room room) {
-        DungeonLevel level = world.levelContaining(room);
-        StringBuilder b = new StringBuilder();
-        b.append("[").append(room.getId()).append("] Level ").append(level.getDepth())
-         .append(": ").append(level.getThemeKit());
-        if (!room.getFlavor().isEmpty()) b.append("\n  \"").append(room.getFlavor()).append("\"");
-        if (room.hasLivingMonsters()) {
-            b.append("\n  Hostile:");
-            for (Monster m : room.getMonsters()) if (m.isAlive()) b.append(" ").append(m.describe());
+    /**
+     * WEEK 7 -- the capability nobody asked for.
+     *
+     * Because actions are objects, a recorded session is just a list of strings, and replaying
+     * it uses the SAME three lines as interactive play. Attach one of these to a bug report
+     * and the bug reproduces exactly -- which only works because Week 3 made the world seeded.
+     */
+    private static void runScript(CommandParser parser, GameContext ctx,
+                                  CommandHistory history, List<String> lines) {
+        for (String line : lines) {
+            if (line.isBlank() || line.startsWith("#")) continue;
+            if (!ctx.isRunning() || !ctx.getPlayer().isAlive()) break;
+            System.out.println("\n[script] > " + line);
+            Command command = parser.parse(line, ctx);
+            command.execute();
+            history.push(command);
         }
-        for (Item i : room.getFloorItems()) b.append("\n  On the floor: ").append(i.describe());
-        if (room.getChest() != null && !room.getChest().getContents().isEmpty()) {
-            b.append("\n  ").append(room.getChest().getName()).append(":");
-            for (Item i : room.getFloorItems()) {
-                if (i != null) {
-                    b.append("\n  On the floor: ").append(i.describe());
-                }
-            }
-        }
-        b.append("\n  Exits: ").append(String.join(", ", room.getExits().keySet()));
-        return b.toString();
     }
 
     /** The console view. It prints; nothing else does. */
@@ -168,10 +146,10 @@ public final class Main {
         public void onEvent(GameEvent event) {
             if (event.getType() == EventType.ROOM_CLEARED) return;
             formatter.onEvent(event);
-            var lines = new ArrayList<>(formatter.getLines());
+            var lines = formatter.getLines();
             if (!lines.isEmpty()) {
                 System.out.println("  " + lines.get(lines.size() - 1));
-                formatter.clear();
+                formatter.clear();          // otherwise an event with no text re-prints the last one
             }
         }
     }

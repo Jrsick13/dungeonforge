@@ -1,6 +1,6 @@
 package dungeonforge.factory;
 
-import dungeonforge.core.Monster; // You can keep or remove this if unused
+import dungeonforge.core.Monster;
 import dungeonforge.items.Item;
 
 /**
@@ -17,22 +17,19 @@ import dungeonforge.items.Item;
  * and ONE registry line. GameWorld does not change. Neither does RoomPopulator. That is the
  * Open/Closed Principle stated as a number instead of a slogan.
  */
-
 public interface ThemeKit {
 
     String themeName();
 
     /** An ordinary inhabitant of this kind of place. */
-    MonsterDef createMonster(int depth);
+    Monster createMonster(int depth);
 
     /** The thing at the bottom of this kind of place. */
-    MonsterDef createBoss(int depth);
+    Monster createBoss(int depth);
 
     /** Loot that belongs in this kind of place. */
     Item createLoot(int depth);
 
     /** Prose that sounds like this kind of place. */
     String createRoomFlavor();
-
-    MonsterFactory getMonsterFactory();
 }

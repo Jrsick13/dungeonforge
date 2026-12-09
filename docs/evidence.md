@@ -1,145 +1,111 @@
-# Week 7 Evidence
+# Week 8 Evidence
 
-## 1. BEFORE
+## 1. BEFORE — the two problems
+
+### Problem A: mode checks scattered across commands
 
 ```bash
-mvn -q exec:java
+grep -rn "hasLivingMonsters" src/main/java/dungeonforge/commands/
 ```
 
-Play a few turns, then answer:
-
-**Paste five consecutive `else if` branches from `gameLoop()`:**
-
-```java
-if (verb.isEmpty()) {
-} else if (verb.equals("north") || verb.equals("south") || verb.equals("down")) {
-} else if (verb.equals("attack")) {
-} else if (verb.equals("look")) {
-} else if (verb.equals("take")){
-}
-```
-**You want to add `equip`. List every edit you would make:**
-1. Main.java import dungeonforge.items.Weapon;
-2. Main.java a 12th else if (verb.equals("equip")) inside gameLoop()
-3. Main.java set tookATurn = true in the new branch inside #2
-4. Main.java the two hardcoded help printlns, lines 219-220
-5. Player.java import dungeonforge.items.Weapon;
-6. Player.java private Weapon equippedWeapon; + equip(Weapon) + getEquippedWeapon()
-7. Player.java make the weapon count toward damage
-8. Player.java describe() line 59 reads the field attackPower, not the getter
-9. Combat.java int damage = player.getAttackPower();
-10. src/test/java/dungeonforge/EquipTest.java
-11. README-WEEK7.md and any verb list in docs
-
-
-**You want `e` to mean `equip`. List every *additional* edit:**
-
-    Starter Reference
-1. Functional edit || verb.equals("e")
-2. Documentation 2 lines edited by hand, or it silently drifts
-3. Can it come from config? No
-4. Can you list every alias? No
-5. Collision safety silent
-6. You would have to modify the conditional block to test for "e" OR "equip" in a case sensitive way.
-
-**You want undo. Where in `gameLoop()` would the code go?** *(There is no good answer. Say
-why in one sentence.)*
- 
-    Nowhere, because gameLoop() executes actions immediately inside ephemeral if/else branches without encapsulating commands as objects or storing state history, leaving nothing recorded to reverse.
-
-## 2. AFTER — US-5.1
-
-**Paste your new `gameLoop()` in full. It should fit in a dozen lines:**
-
-```java
-private static void gameLoop(CommandParser parser, GameContext ctx) {
-
-        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-
-        while (ctx.isRunning() && ctx.getPlayer().isAlive()) {
-            System.out.print("\n[HP " + ctx.getPlayer().getHp() + "/" + ctx.getPlayer().getMaxHp() + "] > ");
-            System.out.flush();
-
-            String line;
-            try { line = in.readLine(); } catch (Exception e) { break; }
-            if (line == null) break;
-            System.out.println();
-
-            Command command = parser.parse(line, ctx);
-            command.execute();
-            ctx.getHistory().push(command);
-        }
-    }
-```
-
-**Paste the registry lines that add `drop` and its alias:**
-
-```java
-register("drop", DropCommand::new);
-        alias("dp", "drop"); // add this line if you registered a short alias, or keep just register("drop", DropCommand::new);
-```
-
-## 3. AFTER — US-5.2
-
-**The naive-undo failure table from Part D2 step 2:**
-
-| | HP | XP | Gold | Monster HP |
-|---|----|----|------|------------|
-| Before attack | 77 | 0  | 0    | 5          |
-| After attack | 77 | 5  | 10   | 0          |
-| After naive undo | 77 | 0  | 0    | 5          |
-
-**The same table after `TurnSnapshot`:**
-
-| | HP | XP | Gold | Monster HP |
-|---|----|----|------|------------|
-| Before attack | 77 | 0  | 0    | 5          |
-| After attack | 77 | 5  | 10   | 0          |
-| After snapshot undo | 80 | 0  | 0    | 5          |
-
-## 4. AFTER — US-5.3 and US-5.4
-
-**Paste a `loot` that picks up three things, then an `undo` that puts them all back:**
+**Paste it. How many command classes re-implement the same check?**
 
 ```
-You Take Bone Shortsword.
-  You Take Bone Shortsword.
-  Undid last action.
-```
-
-**Paste the hourglass rewinding a turn, with `inventory` before and after:**
 
 ```
-Small Healing Draught [heals 22] (0.3kg, 20g)
-     - Small Healing Draught [heals 22] (0.3kg, 20g)
-     - Chronomancer's Hourglass [charges: 3] (0.5kg, 100g)
-You turn the Chronomancer's Hourglass, rewinding time! (2 charges left)
-Small Healing Draught [heals 22] (0.3kg, 20g)
-     - Small Healing Draught [heals 22] (0.3kg, 20g)
-     - Chronomancer's Hourglass [charges: 2] (0.5kg, 100g)
-```
 
-**How long did US-5.4 actually take you?** 60 minutes
-
-## 5. The replay
-
-**Paste your `history` output and the first ten lines of replaying it with `--script=`:**
+**Play a turn: start a fight, then type `north`. Paste what happens:**
 
 ```
-Command History:
-  1. north
-  2. attack
-  3. look
-  4. loot
-  5. take
-  6. north
-  7. attack
-  8. history
-  9. look
-  10. north
+
 ```
 
-## 6. Tests and CI
+**Now type `help` during that fight. Does it list `north`?** ____
+**Should it?**
+
+
+### Problem B: the monster lifecycle as a string plus conditionals
+
+```bash
+grep -n "getStateName" src/main/java/dungeonforge/core/Combat.java
+```
+
+**Paste it. Which three methods branch on the state name?**
+
+```
+
+```
+
+**Answer before you refactor:**
+
+1. To add a "stunned" state, which methods must you edit?
+
+2. Reading `updateMonsterState()`, which states can follow `enraged`? How long did it take you
+   to be sure?
+
+3. What stops `setStateName("dancing")` from compiling?
+
+
+## 2. AFTER — US-6.1 and US-6.2
+
+**Paste `help` in Exploring and in Combat, side by side:**
+
+```
+
+```
+
+**Paste an attempt to move during combat:**
+
+```
+
+```
+
+**Paste the grep proving the guards are gone:**
+
+```bash
+grep -rn "hasLivingMonsters" src/main/java/dungeonforge/commands/
+```
+
+```
+
+```
+
+**Paste entering and leaving the pack, and the prompt in each mode:**
+
+```
+
+```
+
+## 3. AFTER — US-6.3
+
+**Paste the grep proving `Combat` no longer knows any state name:**
+
+```bash
+grep -n "getStateName\|\"enraged\"\|\"idle\"" src/main/java/dungeonforge/core/Combat.java
+```
+
+```
+
+```
+
+**Paste a fight showing a monster moving through its lifecycle:**
+
+```
+
+```
+
+## 4. AFTER — US-6.4
+
+**Paste the test output (or a demo) showing a healer that becomes aggressive when enraged:**
+
+```
+
+```
+
+**In one sentence: which one changed the other, and could it have gone the other way?**
+
+
+## 5. Tests and CI
 
 **`mvn test` summary:**
 
@@ -148,8 +114,8 @@ Command History:
 ```
 
 **Green CI URL:**
-Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
-## 7. Sprint review — one sentence
+
+## 6. Sprint review — one sentence
 
 > What can the project do now that it could not do last week?
-The project can now parse and dispatch commands through a registry with aliases, undo and snapshot-backed turn state restoration, batch multi-item pickups into a single undoable loot macro, rewind turns using the Chronomancer's Hourglass, and record or replay sessions via command history and --script
+

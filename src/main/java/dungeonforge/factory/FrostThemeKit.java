@@ -1,41 +1,52 @@
 package dungeonforge.factory;
 
+import dungeonforge.config.RandomSource;
+import dungeonforge.core.Monster;
+import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
+import dungeonforge.items.Potion;
+import dungeonforge.items.Treasure;
+import dungeonforge.items.Weapon;
 
+/** WEEK 4 -- ABSTRACT FACTORY. Cold, rime, things that were people. */
 public class FrostThemeKit implements ThemeKit {
-    private final MonsterFactory monsterFactory;
 
-    public FrostThemeKit(MonsterFactory monsterFactory) {
-        this.monsterFactory = monsterFactory;
+    private final MonsterFactory factory;
+
+    private static final String[] FLAVORS = {
+        "Your breath hangs in the air and does not disperse.",
+        "Rime creeps across the floor toward your boots.",
+        "It is silent here in a way that feels deliberate.",
+        "Ice sheets the walls, and something moves behind it."
+    };
+
+    public FrostThemeKit(MonsterFactory factory) { this.factory = factory; }
+
+    @Override public String themeName() { return "Frost"; }
+
+    @Override
+    public Monster createMonster(int depth) {
+        String id = RandomSource.getInstance().pick(factory.idsForTheme("frost"));
+        return factory.create(id, depth);
     }
 
     @Override
-    public MonsterFactory getMonsterFactory() {
-        return monsterFactory;
-    }
-
-    @Override
-    public String themeName() {
-        return "Frost";
-    }
-
-    @Override
-    public MonsterDef createMonster(int depth) {
-        return new MonsterDef("frost_minion", "Ice Wraith", 20, 6, 12, "Frost", false);
-    }
-
-    @Override
-    public MonsterDef createBoss(int depth) {
-        return new MonsterDef("frost_boss", "Frost Sovereign", 50, 14, 35, "Frost", true);
+    public Monster createBoss(int depth) {
+        return factory.create("rime_tyrant", depth);
     }
 
     @Override
     public Item createLoot(int depth) {
-        return null;
+        switch (RandomSource.getInstance().nextInt(4)) {
+            case 0:  return new Weapon("Rime Shard", 1.5, 50 + depth * 11, 6 + depth);
+            case 1:  return new Armor("Frostweave Cloak", 2.0, 45 + depth * 9, 3 + depth);
+            case 2:  return new Potion("Warming Cordial", 0.4, 28, 20 + depth * 3);
+            default: return new Treasure("Frozen Tear", 0.1, 90 + depth * 20);
+        }
     }
 
     @Override
     public String createRoomFlavor() {
-        return "Bitter cold bites at the air, with frost coating the jagged stone walls.";
+        return RandomSource.getInstance().pick(FLAVORS);
     }
 }

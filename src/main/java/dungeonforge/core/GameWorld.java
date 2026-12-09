@@ -45,7 +45,7 @@ public class GameWorld {
 
         for (int d = 1; d <= dungeonDepth; d++) {
             ThemeKit theme = themes.forDepth(d);              // ABSTRACT FACTORY
-            DungeonLevel level = new DungeonLevel(d, theme);
+            DungeonLevel level = new DungeonLevel(d, theme.themeName());
 
             for (int r = 0; r < roomsPerLevel; r++) {
                 Room room = new Room("L" + d + "R" + r);
@@ -87,7 +87,9 @@ public class GameWorld {
     public Room startingRoom() { return levels.get(0).getRooms().get(0); }
 
     public DungeonLevel levelContaining(Room room) {
-        for (DungeonLevel l : levels) if (l.getRooms().contains(room)) return l;
+        for (DungeonLevel l : levels) {
+            if (l.getRooms().contains(room)) return l;
+        }
         return levels.get(0);
     }
 
@@ -124,4 +126,3 @@ public class GameWorld {
         return n;
     }
 }
-
