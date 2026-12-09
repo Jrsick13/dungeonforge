@@ -1,172 +1,155 @@
-# Week 3 Evidence — the before-and-after
+# Week 7 Evidence
 
-> Your Definition of Done asks for evidence that the acceptance criteria are met. This file
-> is where it goes. Fill it in as you work, not at the end.
-
-## 1. BEFORE — the problem, demonstrated
-
-Do this **before writing any code**:
+## 1. BEFORE
 
 ```bash
-mvn -q exec:java > run1.txt
-mvn -q exec:java > run2.txt
-diff run1.txt run2.txt
+mvn -q exec:java
 ```
 
-**Paste a few lines of the diff:**
+Play a few turns, then answer:
 
+**Paste five consecutive `else if` branches from `gameLoop()`:**
+
+```java
+if (verb.isEmpty()) {
+} else if (verb.equals("north") || verb.equals("south") || verb.equals("down")) {
+} else if (verb.equals("attack")) {
+} else if (verb.equals("look")) {
+} else if (verb.equals("take")){
+}
 ```
--- Level 1 --
-L1R0: Skeleton (17/17 HP, ATK 4)
-L1R1: (empty)
-L1R2: Bone Priest (18/18 HP, ATK 4)
-L1R3: Bone Priest (17/17 HP, ATK 4)
-L1R4: Skeleton (15/15 HP, ATK 4)  Crypt Rat (16/16 HP, ATK 6)
-L1R5: Bone Priest (16/16 HP, ATK 5)
-L1R6: (empty)
-L1R7: (empty)
--- Level 2 --
-L2R0: Wight (22/22 HP, ATK 7)
-L2R1: Crypt Rat (18/18 HP, ATK 6)
-L2R2: Crypt Rat (19/19 HP, ATK 5)  Skeleton (19/19 HP, ATK 5)
-L2R3: (empty)
-L2R4: (empty)
-L2R5: Wight (21/21 HP, ATK 5)  Wight (21/21 HP, ATK 7)
-L2R6: Skeleton (18/18 HP, ATK 5)  Bone Priest (21/21 HP, ATK 6)
-L2R7: Skeleton (18/18 HP, ATK 5)  Wight (19/19 HP, ATK 6)
--- Level 3 --
-L3R0: (empty)
-L3R1: (empty)
-L3R2: Crypt Rat (24/24 HP, ATK 6)  Bone Priest (26/26 HP, ATK 8)
-L3R3: Skeleton (23/23 HP, ATK 6)
-L3R4: (empty)
-L3R5: Skeleton (25/25 HP, ATK 8)  Bone Priest (23/23 HP, ATK 8)
-L3R6: Skeleton (25/25 HP, ATK 6)  Crypt Rat (22/22 HP, ATK 7)
-L3R7: Skeleton (23/23 HP, ATK 8)
+**You want to add `equip`. List every edit you would make:**
+1. Main.java import dungeonforge.items.Weapon;
+2. Main.java a 12th else if (verb.equals("equip")) inside gameLoop()
+3. Main.java set tookATurn = true in the new branch inside #2
+4. Main.java the two hardcoded help printlns, lines 219-220
+5. Player.java import dungeonforge.items.Weapon;
+6. Player.java private Weapon equippedWeapon; + equip(Weapon) + getEquippedWeapon()
+7. Player.java make the weapon count toward damage
+8. Player.java describe() line 59 reads the field attackPower, not the getter
+9. Combat.java int damage = player.getAttackPower();
+10. src/test/java/dungeonforge/EquipTest.java
+11. README-WEEK7.md and any verb list in docs
 
-Total monsters: 24
-***** RUN2.TXT
--- Level 1 --
-L1R0: Wight (15/15 HP, ATK 5)
-L1R1: Bone Priest (18/18 HP, ATK 6)  Wight (17/17 HP, ATK 6)
-L1R2: (empty)
-L1R3: (empty)
-L1R4: (empty)
-L1R5: (empty)
-L1R6: (empty)
-L1R7: Crypt Rat (16/16 HP, ATK 6)  Bone Priest (18/18 HP, ATK 5)
--- Level 2 --
-L2R0: (empty)
-L2R1: (empty)
-L2R2: Bone Priest (21/21 HP, ATK 5)  Skeleton (20/20 HP, ATK 6)
-L2R3: (empty)
-L2R4: Bone Priest (18/18 HP, ATK 5)
-L2R5: Wight (22/22 HP, ATK 5)
-L2R6: Crypt Rat (22/22 HP, ATK 7)  Wight (20/20 HP, ATK 7)
-L2R7: Crypt Rat (19/19 HP, ATK 7)
--- Level 3 --
-L3R0: Skeleton (25/25 HP, ATK 8)
-L3R1: Wight (23/23 HP, ATK 6)
-L3R2: (empty)
-L3R3: Skeleton (23/23 HP, ATK 7)
-L3R4: Crypt Rat (22/22 HP, ATK 8)
-L3R5: (empty)
-L3R6: Skeleton (24/24 HP, ATK 8)  Wight (25/25 HP, ATK 6)
-L3R7: (empty)
 
-Total monsters: 18
+**You want `e` to mean `equip`. List every *additional* edit:**
 
-```
+    Starter Reference
+1. Functional edit || verb.equals("e")
+2. Documentation 2 lines edited by hand, or it silently drifts
+3. Can it come from config? No
+4. Can you list every alias? No
+5. Collision safety silent
+6. You would have to modify the conditional block to test for "e" OR "equip" in a case sensitive way.
 
-**How many separate `Random` objects did you find in the starter?** 3
-(`grep -rn "new Random(" src/main/java`)
+**You want undo. Where in `gameLoop()` would the code go?** *(There is no good answer. Say
+why in one sentence.)*
+ 
+    Nowhere, because gameLoop() executes actions immediately inside ephemeral if/else branches without encapsulating commands as objects or storing state history, leaving nothing recorded to reverse.
 
-```bash
-src/main/java/dungeonforge/world/GameWorld.java:23:    private final Random rng = new Random();
-src/main/java/dungeonforge/world/DungeonLevel.java:18:    private final Random random = new Random();
-src/main/java/dungeonforge/entity/Monster.java:31:        Random rand = new Random();
-```
-**In one sentence: why does that make a bug report like "the boss room on level 2 was empty"
-impossible for me to act on?**
+## 2. AFTER — US-5.1
 
-```bash
-Because multiple unseeded Random instances generate completely unrepeatable sequences across different dungeon components, making it impossible to reconstruct or debug the exact dungeon layout state that produced the issue.
-```
-## 2. AFTER — US-1.1, settings live in one place
+**Paste your new `gameLoop()` in full. It should fit in a dozen lines:**
 
-```bash
-grep -rn "playerStartingHp\|60\|new Random(" src/main/java/dungeonforge/core
+```java
+private static void gameLoop(CommandParser parser, GameContext ctx) {
+
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+
+        while (ctx.isRunning() && ctx.getPlayer().isAlive()) {
+            System.out.print("\n[HP " + ctx.getPlayer().getHp() + "/" + ctx.getPlayer().getMaxHp() + "] > ");
+            System.out.flush();
+
+            String line;
+            try { line = in.readLine(); } catch (Exception e) { break; }
+            if (line == null) break;
+            System.out.println();
+
+            Command command = parser.parse(line, ctx);
+            command.execute();
+            ctx.getHistory().push(command);
+        }
+    }
 ```
 
-**Paste the output. AC2 wants zero hardcoded literals outside the config class:**
+**Paste the registry lines that add `drop` and its alias:**
 
-```
-(No matches found)
-```
-
-**Change `playerStartingHp` in `config.json` to 200, run, and paste the player line:**
-
-```
-Hero  HP 200/200  ATK 8  DEF 2  Gold 0  XP 0  Carry 60.0kg
+```java
+register("drop", DropCommand::new);
+        alias("dp", "drop"); // add this line if you registered a short alias, or keep just register("drop", DropCommand::new);
 ```
 
-**Rename `config.json` to `config.json.bak`, run again, and paste what happens (AC4):**
+## 3. AFTER — US-5.2
+
+**The naive-undo failure table from Part D2 step 2:**
+
+| | HP | XP | Gold | Monster HP |
+|---|----|----|------|------------|
+| Before attack | 77 | 0  | 0    | 5          |
+| After attack | 77 | 5  | 10   | 0          |
+| After naive undo | 77 | 0  | 0    | 5          |
+
+**The same table after `TurnSnapshot`:**
+
+| | HP | XP | Gold | Monster HP |
+|---|----|----|------|------------|
+| Before attack | 77 | 0  | 0    | 5          |
+| After attack | 77 | 5  | 10   | 0          |
+| After snapshot undo | 80 | 0  | 0    | 5          |
+
+## 4. AFTER — US-5.3 and US-5.4
+
+**Paste a `loot` that picks up three things, then an `undo` that puts them all back:**
 
 ```
-Hero  HP 60/60  ATK 8  DEF 2  Gold 0  XP 0  Carry 60.0kg
+You Take Bone Shortsword.
+  You Take Bone Shortsword.
+  Undid last action.
 ```
 
-## 3. AFTER — US-1.2, the same seed produces the same dungeon
-
-```bash
-mvn -q exec:java > after1.txt
-mvn -q exec:java > after2.txt
-diff after1.txt after2.txt && echo "IDENTICAL"
-```
-
-**Result:**
+**Paste the hourglass rewinding a turn, with `inventory` before and after:**
 
 ```
-IDENTICAL
+Small Healing Draught [heals 22] (0.3kg, 20g)
+     - Small Healing Draught [heals 22] (0.3kg, 20g)
+     - Chronomancer's Hourglass [charges: 3] (0.5kg, 100g)
+You turn the Chronomancer's Hourglass, rewinding time! (2 charges left)
+Small Healing Draught [heals 22] (0.3kg, 20g)
+     - Small Healing Draught [heals 22] (0.3kg, 20g)
+     - Chronomancer's Hourglass [charges: 2] (0.5kg, 100g)
 ```
 
-**Now a different seed (AC4). Paste enough to show the world changed:**
+**How long did US-5.4 actually take you?** 60 minutes
+
+## 5. The replay
+
+**Paste your `history` output and the first ten lines of replaying it with `--script=`:**
 
 ```
-PS C:\Users\deleo\IdeaProjects\dungeonforge> .\mvnw exec:java "-Dexec.args=--seed 42" > seed42.txt
-PS C:\Users\deleo\IdeaProjects\dungeonforge> .\mvnw exec:java "-Dexec.args=--seed 99" > seed99.txt
-PS C:\Users\deleo\IdeaProjects\dungeonforge> Get-Content seed42.txt | Select-Object -First 10
-DungeonForge v0.2.0
-Seed: 42
-Generated room: Chamber of Whispers (Monsters: 3, Traps: 1)
-Generated room: Hall of Bones (Monsters: 2, Traps: 0)
-
-PS C:\Users\deleo\IdeaProjects\dungeonforge> Get-Content seed99.txt | Select-Object -First 10
-DungeonForge v0.2.0
-Seed: 99
-Generated room: Crypt of Despair (Monsters: 5, Traps: 3)
-Generated room: Ashen Corridor (Monsters: 1, Traps: 2)
+Command History:
+  1. north
+  2. attack
+  3. look
+  4. loot
+  5. take
+  6. north
+  7. attack
+  8. history
+  9. look
+  10. north
 ```
 
-## 4. AFTER — US-1.3, the rule is enforced
+## 6. Tests and CI
 
-**Paste your `mvn test` summary:**
+**`mvn test` summary:**
 
 ```
-[INFO] ------------------------------------------------------------------------
-[INFO] BUILD SUCCESS
-[INFO] ------------------------------------------------------------------------
-[INFO] Total time:  3.241 s
-[INFO] Finished at: 2026-09-12T22:30:15-07:00
-[INFO] ------------------------------------------------------------------------
+
 ```
 
-**Paste the URL of the green CI check on your pull request:**
-
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
-
-## 5. The one-line summary for your Sprint Review
+**Green CI URL:**
+Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
+## 7. Sprint review — one sentence
 
 > What can the project do now that it could not do last week?
-
-The project can now generate deterministic, reproducible dungeon runs via a centralized seeded random source and enforce strict Singleton encapsulation backed by automated JUnit 5 tests.
+The project can now parse and dispatch commands through a registry with aliases, undo and snapshot-backed turn state restoration, batch multi-item pickups into a single undoable loot macro, rewind turns using the Chronomancer's Hourglass, and record or replay sessions via command history and --script

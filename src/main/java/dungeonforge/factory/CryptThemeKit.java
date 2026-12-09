@@ -1,6 +1,8 @@
 package dungeonforge.factory;
 
+import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
+import dungeonforge.items.Weapon;
 
 public class CryptThemeKit implements ThemeKit {
     private final MonsterFactory monsterFactory;
@@ -26,9 +28,11 @@ public class CryptThemeKit implements ThemeKit {
 
     @Override
     public Item createLoot(int depth) {
-        return null;
+        if (depth >= 2) {
+            return new Armor("Grave Shroud", 3.0, 43, 3);
+        }
+        return new Weapon("Bone Shortsword", 2.0, 50, 6);
     }
-
     @Override
     public String createRoomFlavor() {
         return "The air is cold and smells of ancient dust and decay.";

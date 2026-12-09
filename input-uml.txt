@@ -1,0 +1,67 @@
+﻿@startuml
+skinparam classAttributeIconSize 0
+
+interface Command {
+  + execute() : void
+  + undo() : void
+  + isUndoable() : boolean
+  + getDescription() : String
+}
+
+abstract class AbstractCommand {
+  # ctx : GameContext
+  # args : String
+  - snapshot : TurnSnapshot
+  + execute() : void
+  + undo() : void
+  # {abstract} doExecute() : boolean
+}
+
+class MoveCommand
+class AttackCommand
+class TakeCommand
+class DropCommand
+class UseItemCommand
+class SimpleCommand
+class NoCommand
+
+class MacroCommand {
+  - name : String
+  - commands : List<Command>
+  + execute() : void
+  + undo() : void
+}
+
+class CommandHistory {
+  - undoStack : Deque<Command>
+  - replayLog : List<Command>
+  + push(cmd : Command) : void
+  + undoLast() : boolean
+  + getReplayLog() : List<Command>
+}
+
+class CommandParser {
+  - registry : Map<String, CommandFactory>
+  - aliases : Map<String, String>
+  + register(verb : String, factory : CommandFactory) : void
+  + alias(shortForm : String, verb : String) : void
+  + parse(input : String, ctx : GameContext) : Command
+}
+
+class TurnSnapshot
+
+Command <|.. AbstractCommand
+Command <|.. SimpleCommand
+Command <|.. NoCommand
+Command <|.. MacroCommand
+AbstractCommand <|-- MoveCommand
+AbstractCommand <|-- AttackCommand
+AbstractCommand <|-- TakeCommand
+AbstractCommand <|-- DropCommand
+AbstractCommand <|-- UseItemCommand
+
+MacroCommand o--> Command : children
+CommandHistory o--> Command : history
+AbstractCommand --> TurnSnapshot : captures
+CommandParser ..> Command : creates
+@enduml
