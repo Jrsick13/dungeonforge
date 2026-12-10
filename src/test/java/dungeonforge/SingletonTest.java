@@ -1,4 +1,4 @@
-package dungeonforge.config;
+package dungeonforge;
 
 import dungeonforge.config.GameConfig;
 import dungeonforge.config.RandomSource;

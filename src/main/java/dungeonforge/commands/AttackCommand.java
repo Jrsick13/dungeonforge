@@ -23,6 +23,7 @@ public class AttackCommand extends AbstractCommand {
             return false;
         }
         ctx.getCombat().playerStrikes(player(), target);
+        ctx.runMonsterTurns();
         return true;
     }
 

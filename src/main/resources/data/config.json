@@ -9,8 +9,8 @@
   "maxMonstersPerRoom": 2,
 
   "restHealPerRoom": 8,
-  "fleeThreshold": 0.30,
-  "enrageThreshold": 0.45,
+  "fleeThreshold": 0.25,
+  "enrageThreshold": 0.50,
 
   "undoDepth": 25,
 

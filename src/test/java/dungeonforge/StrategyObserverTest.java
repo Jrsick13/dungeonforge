@@ -203,7 +203,7 @@ class StrategyObserverTest {
 
         bus.subscribe(holder[0]);
         assertDoesNotThrow(() -> bus.publish(GameEvent.message("boom")));
-        assertEquals(0, bus.listenersCount());
+        assertEquals(0, bus.listenerCount());
     }
 
     @Test

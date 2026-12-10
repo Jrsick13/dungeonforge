@@ -103,8 +103,12 @@ public final class Main {
     private static void gameLoop(CommandParser parser, GameContext ctx, CommandHistory history) {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
 
-        while (ctx.isRunning() && ctx.getPlayer().isAlive()) {
-            System.out.print("\n[HP " + ctx.getPlayer().getHp() + "/"
+        while (ctx.isRunning()) {
+            ctx.syncState();
+            if (!ctx.isRunning()) break;
+
+            System.out.print("\n[" + ctx.getState().name()
+                    + " | HP " + ctx.getPlayer().getHp() + "/"
                     + ctx.getPlayer().getMaxHp() + "] > ");
             System.out.flush();
 
@@ -113,9 +117,9 @@ public final class Main {
             if (line == null) break;
             System.out.println();
 
-            Command command = parser.parse(line, ctx);   // text  -> object
-            command.execute();                            // object -> effect
-            history.push(command);                        // object -> undo stack + replay log
+            Command command = parser.parse(line, ctx);
+            command.execute();
+            history.push(command);
         }
     }
 
@@ -130,8 +134,9 @@ public final class Main {
                                   CommandHistory history, List<String> lines) {
         for (String line : lines) {
             if (line.isBlank() || line.startsWith("#")) continue;
-            if (!ctx.isRunning() || !ctx.getPlayer().isAlive()) break;
-            System.out.println("\n[script] > " + line);
+            ctx.syncState();
+            if (!ctx.isRunning()) break;
+            System.out.println("\n[" + ctx.getState().name() + " | script] > " + line);
             Command command = parser.parse(line, ctx);
             command.execute();
             history.push(command);

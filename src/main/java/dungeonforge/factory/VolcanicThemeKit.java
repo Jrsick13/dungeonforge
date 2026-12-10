@@ -1,5 +1,6 @@
 package dungeonforge.factory;
 
+import dungeonforge.core.Monster;
 import dungeonforge.items.Item;
 
 public class VolcanicThemeKit implements ThemeKit {
@@ -10,23 +11,22 @@ public class VolcanicThemeKit implements ThemeKit {
     }
 
     @Override
-    public MonsterFactory getMonsterFactory() {
-        return monsterFactory;
-    }
-
-    @Override
     public String themeName() {
         return "Volcanic";
     }
 
     @Override
-    public MonsterDef createMonster(int depth) {
-        return new MonsterDef("volcanic_minion", "Magma Crawler", 30, 8, 18, "Volcanic", false);
+    public Monster createMonster(int depth) {
+        MonsterDef def = new MonsterDef("volcanic_minion", "Magma Crawler", 30, 8, 18, "Volcanic", false, "aggressive");
+        monsterFactory.register(def);
+        return monsterFactory.create(def.getId(), depth);
     }
 
     @Override
-    public MonsterDef createBoss(int depth) {
-        return new MonsterDef("volcanic_boss", "Magma Tyrant", 70, 16, 45, "Volcanic", true);
+    public Monster createBoss(int depth) {
+        MonsterDef def = new MonsterDef("volcanic_boss", "Magma Tyrant", 70, 16, 45, "Volcanic", true, "aggressive");
+        monsterFactory.register(def);
+        return monsterFactory.create(def.getId(), depth);
     }
 
     @Override

@@ -7,6 +7,8 @@ import dungeonforge.events.AchievementSystem;
 import dungeonforge.events.Quest;
 import dungeonforge.events.QuestTracker;
 import dungeonforge.items.Item;
+import dungeonforge.states.ExploringState;
+import dungeonforge.states.InventoryState;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -54,6 +56,12 @@ public class CommandParser {
         String args = space < 0 ? "" : trimmed.substring(space + 1).trim();
 
         verb = aliases.getOrDefault(verb, verb);
+
+        if (!ctx.allowedVerbs().contains(verb)) {
+            return new NoCommand(ctx.getBus(),
+                    "You cannot '" + verb + "' in " + ctx.getState().name()
+                            + ". Available: " + String.join(", ", ctx.allowedVerbs()));
+        }
 
         CommandFactory factory = registry.get(verb);
         if (factory == null) {
@@ -135,7 +143,7 @@ public class CommandParser {
         }));
 
         register("help", (c, a) -> new SimpleCommand("help",
-                () -> c.getBus().message("Available: " + String.join(", ", verbs())
+                () -> c.getBus().message("Available: " + String.join(", ", c.allowedVerbs())
                         + "\n  Aliases: " + aliases)));
         alias("?", "help");
 
@@ -144,6 +152,16 @@ public class CommandParser {
             c.stop();
         }));
         alias("exit", "quit");
+
+        register("pack", (c, a) -> new SimpleCommand("pack", () -> {
+            c.transitionTo(new InventoryState());
+            c.getBus().message("You open your pack.");
+        }));
+
+        register("back", (c, a) -> new SimpleCommand("back", () -> {
+            c.transitionTo(new ExploringState());
+            c.getBus().message("You close your pack.");
+        }));
     }
 
     /** WEEK 7 -- assembles a MACRO COMMAND at parse time from whatever is in the room. */

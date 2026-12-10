@@ -87,8 +87,8 @@ The template method (e.g., populateRoom()) is final to lock down the invariant a
 **`mvn test` summary:**
 
 ```
-[INFO] Running dungeonforge.config.SingletonTest
-[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in dungeonforge.config.SingletonTest
+[INFO] Running dungeonforge.SingletonTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.061 s -- in dungeonforge.SingletonTest
 [INFO] Running dungeonforge.factory.AbstractFactoryTest
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in dungeonforge.factory.AbstractFactoryTest
 [INFO] Running dungeonforge.factory.MonsterFactoryTest
