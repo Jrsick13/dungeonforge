@@ -1,0 +1,789 @@
+classDiagram
+    direction TB
+
+%% ================= 1. STRATEGY PATTERN (dungeonforge.behavior) =================
+    namespace Pattern_Strategy {
+        class CombatStrategy {
+            <<interface>>
+            +chooseAction(self: Monster, target: Player, room: Room) Action
+            +name() String
+        }
+        class Action {
+            -type: Type
+            -target: Entity
+            -flavor: String
+            +Action(type: Type, target: Entity, flavor: String)
+            +wait(flavor: String)$ Action
+            +getType() Type
+            +getTarget() Entity
+            +getFlavor() String
+        }
+        class ActionType {
+            <<enumeration>>
+            ATTACK
+            RANGED_ATTACK
+            FLEE
+            HEAL_ALLY
+            WAIT
+        }
+        class AggressiveStrategy {
+            +chooseAction(self: Monster, target: Player, room: Room) Action
+            +name() String
+        }
+        class HealerStrategy {
+            +chooseAction(self: Monster, target: Player, room: Room) Action
+            +name() String
+        }
+        class RangedStrategy {
+            +chooseAction(self: Monster, target: Player, room: Room) Action
+            +name() String
+        }
+        class SkittishStrategy {
+            +chooseAction(self: Monster, target: Player, room: Room) Action
+            +name() String
+        }
+    }
+
+%% ================= 2. COMMAND, TEMPLATE METHOD, COMPOSITE, NULL OBJECT & MEMENTO =================
+    namespace Pattern_Command_And_Memento {
+class Command {
+<<interface>>
++execute() void
++undo() void
++getDescription() String
++isUndoable() boolean
++endsTurn() boolean
+}
+class CommandFactory {
+<<functional interface>>
++create(ctx: GameContext, args: String) Command
+}
+class AbstractCommand {
+<<abstract>>
+#ctx: GameContext
+#args: String
+-before: TurnSnapshot
+-actuallyRan: boolean
+#AbstractCommand(ctx: GameContext, args: String)
+#player() Player
+#room() Room
+#bus() EventBus
++execute() void
+#doExecute()* boolean
++undo() void
++isUndoable() boolean
++didRun() boolean
+}
+class AttackCommand {
++AttackCommand(ctx: GameContext, targetName: String)
+#doExecute() boolean
+-findTarget() Monster
++getDescription() String
+        }
+class MoveCommand {
+-direction: String
++MoveCommand(ctx: GameContext, direction: String)
+#doExecute() boolean
++getDescription() String
+}
+class DropCommand {
++DropCommand(ctx: GameContext, itemName: String)
+#doExecute() boolean
++getDescription() String
+}
+class TakeCommand {
++TakeCommand(ctx: GameContext, itemName: String)
+#doExecute() boolean
++getDescription() String
+}
+class UseItemCommand {
+-rewound: boolean
++UseItemCommand(ctx: GameContext, itemName: String)
++endsTurn() boolean
+#doExecute() boolean
++getDescription() String
+}
+class MacroCommand {
+-children: List~Command~
+-description: String
++MacroCommand(description: String, children: List~Command~)
++execute() void
++undo() void
++getDescription() String
++endsTurn() boolean
++size() int
+}
+class NoCommand {
+-bus: EventBus
+-reason: String
++NoCommand(bus: EventBus, reason: String)
++execute() void
++undo() void
++getDescription() String
++isUndoable() boolean
++endsTurn() boolean
+}
+class SimpleCommand {
+-description: String
+-body: Body
++SimpleCommand(description: String, body: Body)
++execute() void
++undo() void
++getDescription() String
++isUndoable() boolean
++endsTurn() boolean
+}
+class SimpleCommandBody {
+<<interface>>
++run() void
+        }
+class CommandHistory {
+-undoStack: Deque~Command~
+-replayLog: List~String~
+-maxDepth: int
++CommandHistory()
++push(command: Command) void
++undoLast() boolean
++depth() int
++replayLog() List~String~
++clear() void
+}
+class CommandParser {
+-registry: Map~String, CommandFactory~
+-aliases: Map~String, String~
+-quests: QuestTracker
+-achievements: AchievementSystem
++CommandParser(quests: QuestTracker, achievements: AchievementSystem)
++register(verb: String, factory: CommandFactory) void
++alias(shortForm: String, verb: String) void
++verbs() List~String~
++parse(input: String, ctx: GameContext) Command
+-registerDefaults() void
+-makeLootMacro(ctx: GameContext)$ Command
+-describeRoom(ctx: GameContext)$ String
+}
+class GameContext {
+-world: GameWorld
+-player: Player
+-bus: EventBus
+-combat: Combat
+-history: CommandHistory
+-currentRoom: Room
+-state: GameState
++getWorld() GameWorld
++getPlayer() Player
++getBus() EventBus
++getCombat() Combat
++getHistory() CommandHistory
++getCurrentRoom() Room
++setCurrentRoom(r: Room) void
++getState() GameState
++transitionTo(next: GameState) void
++allowedVerbs() List~String~
++syncState() void
++isRunning() boolean
++stop() void
++runMonsterTurns() void
+}
+class TurnSnapshot {
+-player: Player
+-room: Room
+-hp: int
+-gold: int
+-xp: int
+-inventory: List~Item~
+-monsters: List~Monster~
+-floorItems: List~Item~
+-chestContents: List~Item~
+-monsterHp: Map~Monster, Integer~
+-monsterStrategies: Map~Monster, CombatStrategy~
+-TurnSnapshot(player: Player, room: Room)
++capture(player: Player, room: Room)$ TurnSnapshot
++restore() void
++getRoom() Room
+}
+}
+
+%% ================= 3. STATE PATTERN (dungeonforge.states) =================
+namespace Pattern_State {
+class GameState {
+<<interface>>
++onEnter(ctx: GameContext) void
++onExit(ctx: GameContext) void
++availableCommands() List~String~
++name() String
+}
+class CombatState {
++availableCommands() List~String~
++name() String
+}
+class ExploringState {
++availableCommands() List~String~
++name() String
+}
+class GameOverState {
++availableCommands() List~String~
++name() String
+}
+class InventoryState {
++availableCommands() List~String~
++name() String
+}
+class MonsterState {
+<<interface>>
++onEnter(self: Monster) void
++canAct() boolean
++damageMultiplier() double
++next(self: Monster, player: Player) MonsterState
++label() String
+}
+class IdleState {
++canAct() boolean
++next(self: Monster, player: Player) MonsterState
++label() String
+}
+class HuntingState {
++canAct() boolean
++next(self: Monster, player: Player) MonsterState
++label() String
+}
+class EnragedState {
++DAMAGE_BONUS: double$
++onEnter(self: Monster) void
++canAct() boolean
++damageMultiplier() double
++next(self: Monster, player: Player) MonsterState
++label() String
+}
+class FleeingState {
++onEnter(self: Monster) void
++damageMultiplier() double
++canAct() boolean
++next(self: Monster, player: Player) MonsterState
++label() String
+        }
+class DeadState {
++canAct() boolean
++next(self: Monster, player: Player) MonsterState
++label() String
+}
+    }
+
+%% ================= 4. OBSERVER PATTERN (dungeonforge.events) =================
+namespace Pattern_Observer {
+class EventBus {
+-listeners: List~GameEventListener~
++subscribe(listener: GameEventListener) void
++unsubscribe(listener: GameEventListener) void
++publish(event: GameEvent) void
++message(text: String) void
++listenerCount() int
+        }
+class GameEventListener {
+<<interface>>
++onEvent(event: GameEvent) void
+}
+class GameEvent {
+-type: EventType
+-payload: Map~String, Object~
++of(type: EventType, keyValuePairs: Object...)$ GameEvent
++message(text: String)$ GameEvent
++getType() EventType
++get(key: String) Object
++getString(key: String) String
++getInt(key: String) int
++toString() String
+}
+class EventType {
+<<enumeration>>
+DAMAGE_DEALT
+DAMAGE_TAKEN
+MONSTER_DIED
+MONSTER_FLED
+MONSTER_HEALED
+STRATEGY_CHANGED
+XP_GAINED
+GOLD_GAINED
+LEVEL_ENTERED
+ROOM_CLEARED
+PLAYER_DIED
+DELVE_SURVIVED
+MESSAGE
+        }
+class AchievementSystem {
+-unlocked: Set~String~
+-bus: EventBus
+-kills: int
+-fled: int
+-deepestLevel: int
++AchievementSystem(bus: EventBus)
++onEvent(event: GameEvent) void
+-unlock(name: String, description: String) void
++getUnlocked() Set~String~
+}
+class CombatLog {
+-lines: Deque~String~
+-maxLines: int
++CombatLog(maxLines: int)
++onEvent(event: GameEvent) void
+-format(e: GameEvent) String
++getLines() List~String~
++clear() void
++size() int
+        }
+class DamageMeter {
+-bus: EventBus
+-player: Player
+-threshold: double
++DamageMeter(bus: EventBus, player: Player, threshold: double)
++onEvent(event: GameEvent) void
+        }
+class QuestTracker {
+-quests: List~Quest~
+-bus: EventBus
++QuestTracker(bus: EventBus)
++onEvent(event: GameEvent) void
++getQuests() List~Quest~
++completedCount() int
+}
+class Quest {
+-id: String
+-description: String
+-trigger: EventType
+-required: int
+-progress: int
++Quest(id: String, description: String, trigger: EventType, required: int)
++getId() String
++getDescription() String
++getTrigger() EventType
++getRequired() int
++getProgress() int
++isComplete() boolean
++advance() boolean
++toString() String
+}
+    }
+
+%% ================= 5. SINGLETON, ABSTRACT FACTORY & FACTORY METHOD =================
+namespace Patterns_Singleton_And_Factories {
+class GameConfig {
+-instance: GameConfig$
+-settings: Map~String, Object~
+-GameConfig()
++getInstance()$ GameConfig
+-loadDefaults() void
+-loadFromClasspath(resourceName: String) void
++readResource(resourceName: String)$ String
++getInt(key: String) int
++getDouble(key: String) double
++getSeed() long
++resetForTests()$ void
+}
+class RandomSource {
+-instance: RandomSource$
+-rng: Random
+-seed: long
+-RandomSource()
++getInstance()$ RandomSource
++nextInt(bound: int) int
++between(lo: int, hi: int) int
++nextDouble() double
++pick(options: List~T~) T
++pick(options: T[]) T
++getSeed() long
++reseed(newSeed: long) void
++resetForTests()$ void
+}
+class Json {
+-s: String
+-i: int
+-Json(s: String)
++parseObject(text: String)$ Map~String, Object~
+}
+class MonsterDef {
++id: String
++name: String
++hp: int
++attack: int
++xp: int
++theme: String
++boss: boolean
++strategy: String
++MonsterDef(...)
++getId() String
++toString() String
+        }
+class MonsterFactory {
+-blueprints: Map~String, MonsterDef~
++MonsterFactory()
+-loadFrom(resourceName: String) void
++register(def: MonsterDef) void
++create(id: String, depth: int) Monster
++idsForTheme(theme: String) List~String~
++bossIdForTheme(theme: String) String
++has(id: String) boolean
++blueprintCount() int
++strategyFor(name: String)$ CombatStrategy
+}
+class ThemeKit {
+<<interface>>
++themeName() String
++createMonster(depth: int) Monster
++createBoss(depth: int) Monster
++createLoot(depth: int) Item
++createRoomFlavor() String
+}
+class CryptThemeKit {
+-factory: MonsterFactory
+-FLAVORS: String[]$
++CryptThemeKit(factory: MonsterFactory)
++themeName() String
++createMonster(depth: int) Monster
++createBoss(depth: int) Monster
++createLoot(depth: int) Item
++createRoomFlavor() String
+        }
+class ForgeThemeKit {
+-factory: MonsterFactory
+-FLAVORS: String[]$
++ForgeThemeKit(factory: MonsterFactory)
++themeName() String
++createMonster(depth: int) Monster
++createBoss(depth: int) Monster
++createLoot(depth: int) Item
++createRoomFlavor() String
+        }
+class FrostThemeKit {
+-factory: MonsterFactory
+-FLAVORS: String[]$
++FrostThemeKit(factory: MonsterFactory)
++themeName() String
++createMonster(depth: int) Monster
++createBoss(depth: int) Monster
++createLoot(depth: int) Item
++createRoomFlavor() String
+        }
+class VolcanicThemeKit {
+-monsterFactory: MonsterFactory
++VolcanicThemeKit(monsterFactory: MonsterFactory)
++themeName() String
++createMonster(depth: int) Monster
++createBoss(depth: int) Monster
++createLoot(depth: int) Item
++createRoomFlavor() String
+}
+class ThemeRegistry {
+-kits: List~ThemeKit~
++ThemeRegistry(factory: MonsterFactory)
++forDepth(depth: int) ThemeKit
++size() int
++themeNames() List~String~
+        }
+class RoomPopulator {
+<<abstract>>
+#theme: ThemeKit
+#RoomPopulator(theme: ThemeKit)
++populate(room: Room, depth: int) void
+#createEncounter(depth: int)* List~Monster~
+#createChest(depth: int) Chest
++kind()* String
+}
+class BossRoomPopulator {
++BossRoomPopulator(theme: ThemeKit)
++kind() String
+#createEncounter(depth: int) List~Monster~
+#createChest(depth: int) Chest
+}
+class StandardRoomPopulator {
++StandardRoomPopulator(theme: ThemeKit)
++kind() String
+#createEncounter(depth: int) List~Monster~
+}
+class TreasureRoomPopulator {
++TreasureRoomPopulator(theme: ThemeKit)
++kind() String
+#createEncounter(depth: int) List~Monster~
+#createChest(depth: int) Chest
+}
+    }
+
+%% ================= 6. CORE ENTITIES, WORLD, ITEMS & ENTRY POINT =================
+namespace Core_Items_And_Main {
+class Entity {
+<<abstract>>
+#name: String
+#hp: int
+#maxHp: int
+#attackPower: int
+#defense: int
+#Entity(name: String, maxHp: int, attackPower: int, defense: int)
++getName() String
++getHp() int
++getMaxHp() int
++getAttackPower() int
++getDefense() int
++isAlive() boolean
++setHp(hp: int) void
++takeDamage(amount: int) void
++heal(amount: int) void
++describe()* String
++toString() String
+}
+class Player {
+-gold: int
+-xp: int
+-inventory: List~Item~
++Player(name: String)
++getInventory() List~Item~
++addItem(i: Item) void
++removeItem(i: Item) boolean
++findItem(query: String) Item
++setGold(g: int) void
++setXp(x: int) void
++getGold() int
++getXp() int
++addGold(g: int) void
++addXp(x: int) void
++carryCapacity() double
++describe() String
+}
+class Monster {
+-species: String
+-xpReward: int
+-strategy: CombatStrategy
+-state: MonsterState
++Monster(species: String, maxHp: int, attackPower: int, xpReward: int)
++getSpecies() String
++getXpReward() int
++getStrategy() CombatStrategy
++setStrategy(strategy: CombatStrategy) void
++getState() MonsterState
++setState(nextState: MonsterState) void
++hpFraction() double
++describe() String
+}
+class Combat {
+-bus: EventBus
++Combat(bus: EventBus)
++monsterTurns(player: Player, room: Room) void
++playerStrikes(player: Player, target: Monster) void
++firstLivingIn(room: Room) Monster
++restAfterRoom(player: Player)$ void
+}
+class GameWorld {
+-player: Player
+-monsterFactory: MonsterFactory
+-themes: ThemeRegistry
+-levels: List~DungeonLevel~
++GameWorld(player: Player)
++startingRoom() Room
++levelContaining(room: Room) DungeonLevel
++getPlayer() Player
++getLevels() List~DungeonLevel~
++getMonsterFactory() MonsterFactory
++getThemes() ThemeRegistry
++totalMonsters() int
++totalLoot() int
+}
+class DungeonLevel {
+-depth: int
+-themeName: String
+-rooms: List~Room~
++DungeonLevel(depth: int, themeName: String)
++getDepth() int
++getThemeName() String
++getRooms() List~Room~
++addRoom(r: Room) void
+        }
+class Room {
+-id: String
+-flavor: String
+-monsters: List~Monster~
+-floorItems: List~Item~
+-chest: Chest
+-exits: Map~String, Room~
++Room(id: String)
++getId() String
++getFlavor() String
++setFlavor(f: String) void
++getMonsters() List~Monster~
++addMonster(m: Monster) void
++getFloorItems() List~Item~
++addItem(i: Item) void
++getChest() Chest
++setChest(c: Chest) void
++hasChest() boolean
++getExits() Map~String, Room~
++getExit(direction: String) Room
++link(direction: String, to: Room) void
++firstLivingIn() Monster
++hasLivingMonsters() boolean
+}
+class Item {
+<<interface>>
++getName() String
++getWeight() double
++getValue() int
++describe() String
+}
+class Armor {
+-name: String
+-weight: double
+-value: int
+-defense: int
++getDefense() int
++describe() String
+}
+class Weapon {
+-name: String
+-weight: double
+-value: int
+-damage: int
++getDamage() int
++describe() String
+}
+class Potion {
+-name: String
+-weight: double
+-value: int
+-healAmount: int
++getHealAmount() int
++describe() String
+}
+class Treasure {
+-name: String
+-weight: double
+-value: int
+}
+class Hourglass {
+-charges: int
++hasCharges() boolean
++getCharges() int
++spendCharge() void
++describe() String
+}
+class Chest {
+-name: String
+-contents: List~Item~
++getName() String
++getContents() List~Item~
++add(item: Item) void
++isEmpty() boolean
++totalValue() int
+}
+class Main {
++VERSION: String$
++banner()$ String
++main(args: String[])$ void
+-gameLoop(parser: CommandParser, ctx: GameContext, history: CommandHistory)$ void
+-runScript(parser: CommandParser, ctx: GameContext, history: CommandHistory, lines: List~String~)$ void
+}
+class ConsolePrinter {
+-formatter: CombatLog
++onEvent(event: GameEvent) void
+}
+    }
+
+%% Strategy relationships
+CombatStrategy <|.. AggressiveStrategy
+CombatStrategy <|.. HealerStrategy
+CombatStrategy <|.. RangedStrategy
+CombatStrategy <|.. SkittishStrategy
+CombatStrategy ..> Action : returns
+Action *-- ActionType : has type
+
+%% Command, Composite, Null Object & Template Method relationships
+Command <|.. AbstractCommand
+Command <|.. MacroCommand
+Command <|.. NoCommand
+Command <|.. SimpleCommand
+AbstractCommand <|-- AttackCommand
+AbstractCommand <|-- MoveCommand
+AbstractCommand <|-- DropCommand
+AbstractCommand <|-- TakeCommand
+AbstractCommand <|-- UseItemCommand
+SimpleCommand *-- SimpleCommandBody : uses
+MacroCommand o-- Command : composes children
+CommandParser --> CommandFactory : registry map
+CommandParser ..> Command : creates
+CommandParser ..> MacroCommand : builds loot macro
+CommandParser ..> NoCommand : fallback command
+AbstractCommand --> GameContext : references
+AbstractCommand ..> TurnSnapshot : captures before-state
+CommandHistory o-- Command : undoStack & replayLog
+GameContext --> CommandHistory : holds
+
+%% State relationships
+GameState <|.. CombatState
+GameState <|.. ExploringState
+GameState <|.. GameOverState
+GameState <|.. InventoryState
+MonsterState <|.. IdleState
+MonsterState <|.. HuntingState
+MonsterState <|.. EnragedState
+MonsterState <|.. FleeingState
+MonsterState <|.. DeadState
+EnragedState ..> AggressiveStrategy : sets on enter
+FleeingState ..> SkittishStrategy : sets on enter
+GameContext --> GameState : current state
+
+%% Observer relationships
+GameEventListener <|.. AchievementSystem
+GameEventListener <|.. CombatLog
+GameEventListener <|.. DamageMeter
+GameEventListener <|.. QuestTracker
+EventBus o-- GameEventListener : notifies
+EventBus ..> GameEvent : publishes
+GameEvent *-- EventType : has type
+QuestTracker *-- Quest : tracks
+
+%% Singleton, Abstract Factory & Factory Method relationships
+GameConfig ..> Json : parses config.json
+RandomSource --> GameConfig : reads seed
+GameWorld --> GameConfig : reads config
+GameWorld --> RandomSource : seeded randomness
+GameWorld --> MonsterFactory : creates monsters
+GameWorld --> ThemeRegistry : resolves depth themes
+GameWorld *-- DungeonLevel : contains levels
+GameWorld --> Player : holds player
+MonsterFactory *-- MonsterDef : stores blueprints
+ThemeKit <|.. CryptThemeKit
+ThemeKit <|.. ForgeThemeKit
+ThemeKit <|.. FrostThemeKit
+ThemeKit <|.. VolcanicThemeKit
+ThemeRegistry o-- ThemeKit : registers themes
+CryptThemeKit --> MonsterFactory : creates monsters
+ForgeThemeKit --> MonsterFactory : creates monsters
+FrostThemeKit --> MonsterFactory : creates monsters
+VolcanicThemeKit --> MonsterFactory : registers & creates monsters
+RoomPopulator <|-- BossRoomPopulator
+RoomPopulator <|-- StandardRoomPopulator
+RoomPopulator <|-- TreasureRoomPopulator
+RoomPopulator --> ThemeKit : populates from kit
+RoomPopulator ..> Room : populates
+
+%% Core entities, world, items & Main relationships
+Entity <|-- Player
+Entity <|-- Monster
+Monster --> MonsterState : delegates state
+Monster --> CombatStrategy : delegates behavior
+Combat --> EventBus : publishes events
+Combat ..> MonsterState : transitions monster state
+Room o-- Monster : contains monsters
+Room o-- Item : floor items
+Room --> Chest : optional chest
+Player o-- Item : inventory
+Chest o-- Item : contents
+Item <|.. Armor
+Item <|.. Weapon
+Item <|.. Potion
+Item <|.. Treasure
+Item <|.. Hourglass
+TurnSnapshot --> Player : snapshots & restores
+TurnSnapshot --> Room : snapshots & restores
+Main ..> GameContext : creates & drives
+Main ..> CommandParser : parses input
+Main ..> CommandHistory : logs & undoes
+Main -- ConsolePrinter : inner view
+ConsolePrinter ..|> GameEventListener : implements
+ConsolePrinter --> CombatLog : formats events
