@@ -3,18 +3,14 @@ package dungeonforge.states;
 import java.util.List;
 
 public class ExploringState implements GameState {
+    private final static List<String> VERBS = List.of(
+            "north", "south", "down", "look", "take", "loot", "drop", "use",
+            "inventory", "pack", "equip", "enchant", "status", "quests", "history", "undo", "help", "quit");
 
     @Override
     public List<String> availableCommands() {
-        return List.of(
-                "north", "south", "down",
-                "take", "drop", "use", "loot", "undo", "pack",
-                "look", "inventory", "status", "quests", "history", "help", "quit"
-        );
+        return VERBS;
     }
 
-    @Override
-    public String name() {
-        return "Exploring";
-    }
+    @Override public String name() { return "Exploring"; }
 }

@@ -36,7 +36,7 @@ Suppose behaviour is expressed by subclassing `Monster` — `AggressiveSkeleton`
 **Now write two or three sentences.** Head First calls this the SimUDuck problem. In your own
 words: **what is the actual defect in the subclassing design?** Not "it's more classes" —
 there's a deeper problem that the last row of each table points at.
-The core defect of the subclassing design is that behavior is rigidly locked into a fixed inheritance hierarchy, forcing subclasses to either inherit inappropriate methods or duplicate code. This makes it impossible to cleanly share, reuse, or dynamically alter behaviors across different types without breaking encapsulation and creating a fragile, hard-to-maintain codebase when requirements change.
+
 
 ## D2 — The coupling experiment · 9 pts
 
@@ -48,18 +48,22 @@ it.
 **Add a fourth listener.** Something simple — a `StatisticsCollector` that counts events by
 type, or a `DangerMeter` that notices when your HP drops below 25%. Subscribe it in `Main`.
 
-| Question | Your answer |
-|---|---|
-| How many **new** files? | |
-| Did `Combat.java` change? | |
-| Did `EventBus.java` change? | |
-| Did any existing listener change? | |
-| Which files changed at all? | |
+| Question | Your answer                |
+|---|----------------------------|
+| How many **new** files? | 1                          |
+| Did `Combat.java` change? | No                         |
+| Did `EventBus.java` change? | No                         |
+| Did any existing listener change? | No                         |
+| Which files changed at all? | 1 new DamageMeter and Main |
 
 **Paste `git diff --stat`:**
 
-```
-
+```bash
+ > git diff --stat
+ docs/strategy-observer-clinic.md                   | 14 +++++++-------
+ src/main/java/dungeonforge/Main.java               | 12 ++++--------
+ src/main/java/dungeonforge/events/DamageMeter.java | 54 +++++++++++++++++-------------------------------------
+ 3 files changed, 28 insertions(+), 52 deletions(-)
 ```
 
 ### Then the question that matters
@@ -75,6 +79,10 @@ you to edit `Combat` and the bus version does not.
 > A good answer names a specific future feature. A great answer names one from this course's
 > remaining schedule.
 
+Not using the EventBus would couple the Combat class to any future class that required knowledge of the Game's combat.
+Doing this via the EventBut, allows us to decouple the Combat class and the Subject from classes requiring GameEvent data.
+In the future we might want to change game state and Combat really shouldn't know about the State of the game, but it would have to if called directly, again tightly coupling classes.
+We'd also have to tie any GUI views to these classes as each item would need to be updated via combat once a GUI gets added, but if we stick to EventBut, the ites can update their own state.
 
 ## D3 — The swap, demonstrated · 5 pts
 
@@ -87,7 +95,17 @@ Forge Golem changes tactics: aggressive -> skittish.
 **Paste yours:**
 
 ```
-
+-- strategy highlights --
+  Skeleton changes tactics: aggressive -> skittish
+  Skeleton flees into the dark.
+  Bone Priest mends Wight
+  Wight changes tactics: aggressive -> skittish
+  Wight flees into the dark.
+  Imp changes tactics: ranged -> skittish
+  Imp flees into the dark.
+  Imp changes tactics: ranged -> skittish
+  Imp flees into the dark.
+  Ember Sprite changes tactics: ranged -> skittish
 ```
 
 **Now answer:** at the moment that line was printed, what changed about the `Forge Golem`
@@ -98,12 +116,19 @@ about it one instruction later?
 **Then add a fifth strategy** of your own invention. How many existing files did you have to
 modify, and which?
 
+I had to modify 2 existing files an add 1 new file:
+
+1. MonsterFactory to load my new RedCoatStrategy.
+2. monsters.json to add my strategy to a monster.
+3. I added RedCoatStrategy.java into behaviors.
 
 ## D4 — One honest question · 3 pts
 
 **A prompt, because this one is worth surfacing now:** `CombatStrategy` and Week 8's `State`
 pattern have almost identical UML — an interface, several implementations, an object that
 holds one and delegates to it.
+
+I think these will differ by intent. Both will use composition to swap out objects at Runtime, but strategy swaps out a behavior or a decision, while State will swap out the actual state the object is in.
 
 **Without looking ahead, guess:** what could possibly distinguish them? You are not expected
 to be right. You're expected to have a hypothesis on record before Week 8 tells you.

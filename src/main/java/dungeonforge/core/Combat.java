@@ -1,6 +1,9 @@
 package dungeonforge.core;
 
 import dungeonforge.behavior.Action;
+import dungeonforge.behavior.AggressiveStrategy;
+import dungeonforge.behavior.CombatStrategy;
+import dungeonforge.behavior.SkittishStrategy;
 import dungeonforge.config.GameConfig;
 import dungeonforge.events.EventBus;
 import dungeonforge.events.EventType;
@@ -11,26 +14,40 @@ import dungeonforge.states.MonsterState;
 import java.util.ArrayList;
 import java.util.List;
 
-import static dungeonforge.behavior.Action.Type.*;
-
+/**
+ * WEEK 5 -- strategies decide HOW a monster fights.
+ * WEEK 7 -- one round at a time, because a human is typing.
+ *
+ * WEEK 8 -- the lifecycle that used to be a String field plus conditionals in three places is
+ * now a MonsterState object. The TODOs that described that old design have been removed: they
+ * outlived the code they were about, which is its own small lesson.
+ */
 public class Combat {
 
     private final EventBus bus;
 
     public Combat(EventBus bus) { this.bus = bus; }
 
-    /** One round of MONSTER actions: act FIRST, transition AFTER. */
+    /** One round of MONSTER actions. */
     public void monsterTurns(Player player, Room room) {
         for (Monster m : livingMonsters(room)) {
             monsterActs(m, player, room);
 
-            MonsterState prev = m.getState();
-            MonsterState next = prev.next(m, player);
-            if (next != prev) {
-                m.setState(next);
-                announce(m, prev.label(), next.label());
-            }
+            MonsterState before = m.getState();
+            CombatStrategy tacticsBefore = m.getStrategy();
 
+            m.setState(before.next(m, player));
+
+            if (m.getStrategy() != tacticsBefore) {
+                bus.publish(GameEvent.of(EventType.STRATEGY_CHANGED,
+                        "name", m.getName(), "from", tacticsBefore.name(), "to", m.getStrategy().name()));
+            }
+            if (m.getState() != before) {
+                bus.publish(GameEvent.of(EventType.MONSTER_SATE_CHANGED,
+                        "name" , m.getName(),
+                        "from", before.label(),
+                        "to", m.getState().label()));
+            }
             if (!player.isAlive()) break;
         }
         if (!player.isAlive()) {
@@ -40,12 +57,7 @@ public class Combat {
         }
     }
 
-    private void announce(Monster m, String from, String to) {
-        if (from.equals(to)) return;
-        bus.publish(GameEvent.of(EventType.STRATEGY_CHANGED,
-                "name", m.getName(), "from", from, "to", to));
-    }
-
+    /** Whether a monster may act is the STATE's answer, not a conditional here. */
     private void monsterActs(Monster m, Player player, Room room) {
         if (!m.getState().canAct()) return;
         if (m.getStrategy() == null) return;
@@ -81,8 +93,9 @@ public class Combat {
         }
     }
 
+    /** Damage scaling is the STATE's answer too. No state name appears in this class. */
     private int damageFrom(Monster m) {
-        return (int) Math.round(m.getAttackPower() * m.getState().damageMultiplier());
+        return Math.max(1, (int)Math.round(m.getAttackPower() * m.getState().damageMultiplier()));
     }
 
     public void playerStrikes(Player player, Monster target) {
@@ -91,10 +104,17 @@ public class Combat {
         bus.publish(GameEvent.of(EventType.DAMAGE_DEALT,
                 "target", target.getName(), "amount", damage));
 
+        // WEEK 9 (PROVIDED) -- ONE line, and it covers every enchantment that will ever exist,
+        // because Combat never learns their names. It asks the player; the player asks the
+        // weapon; the weapon asks whatever it wraps. Nothing here changes in Part C.
+        int drained = player.lifesteal();
+        if (drained > 0) {
+            player.heal(drained);
+            bus.publish(GameEvent.of(EventType.PLAYER_HEALED, "amount", drained));
+        }
+
         if (!target.isAlive()) {
-            String prevLabel = target.getState().label();
             target.setState(new DeadState());
-            announce(target, prevLabel, target.getState().label());
             player.addXp(target.getXpReward());
             player.addGold(target.getXpReward() * 2);
             bus.publish(GameEvent.of(EventType.MONSTER_DIED,
@@ -119,6 +139,7 @@ public class Combat {
         return out;
     }
 
+    /** Between rooms the player catches their breath. The dead do not catch their breath. */
     public static void restAfterRoom(Player player) {
         if (!player.isAlive()) return;
         player.heal(GameConfig.getInstance().getInt("restHealPerRoom"));

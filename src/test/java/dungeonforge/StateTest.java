@@ -19,16 +19,7 @@ import dungeonforge.core.Room;
 import dungeonforge.events.AchievementSystem;
 import dungeonforge.events.EventBus;
 import dungeonforge.events.QuestTracker;
-import dungeonforge.states.CombatState;
-import dungeonforge.states.DeadState;
-import dungeonforge.states.EnragedState;
-import dungeonforge.states.ExploringState;
-import dungeonforge.states.FleeingState;
-import dungeonforge.states.GameOverState;
-import dungeonforge.states.HuntingState;
-import dungeonforge.states.IdleState;
-import dungeonforge.states.InventoryState;
-import dungeonforge.states.MonsterState;
+import dungeonforge.states.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -46,6 +37,7 @@ class StateTest {
     void setUp() {
         GameConfig.resetForTests();
         RandomSource.resetForTests();
+
         player = new Player("Tester");
         GameWorld world = new GameWorld(player);
         EventBus bus = new EventBus();
@@ -54,14 +46,12 @@ class StateTest {
         history = new CommandHistory();
         ctx = new GameContext(world, player, bus, new Combat(bus), history);
         parser = new CommandParser(quests, achievements);
-        ctx.syncState();
     }
 
     private void run(String input) {
         Command c = parser.parse(input, ctx);
         c.execute();
         history.push(c);
-        ctx.syncState();
     }
 
     private Monster monster(String name, int hp, int atk) {
@@ -90,8 +80,10 @@ class StateTest {
         ctx.getCurrentRoom().getMonsters().add(m);
         ctx.syncState();
         assertInstanceOf(CombatState.class, ctx.getState());
+
         run("attack");
         assertFalse(m.isAlive());
+        ctx.syncState();
         assertInstanceOf(ExploringState.class, ctx.getState());
     }
 
@@ -100,6 +92,7 @@ class StateTest {
     void movementIsNotAvailableDuringCombat() {
         ctx.getCurrentRoom().getMonsters().add(monster("Skeleton", 30, 2));
         ctx.syncState();
+
         assertFalse(ctx.allowedVerbs().contains("north"));
         assertInstanceOf(NoCommand.class, parser.parse("north", ctx));
     }
@@ -126,6 +119,7 @@ class StateTest {
         int exploringVerbs = ctx.allowedVerbs().size();
         ctx.getCurrentRoom().getMonsters().add(monster("Skeleton", 30, 2));
         ctx.syncState();
+
         assertNotEquals(exploringVerbs, ctx.allowedVerbs().size(),
                 "the legal verb list must change with the mode");
     }
@@ -146,6 +140,7 @@ class StateTest {
         run("pack");
         ctx.getCurrentRoom().getMonsters().add(monster("Skeleton", 20, 3));
         ctx.syncState();
+
         assertInstanceOf(InventoryState.class, ctx.getState(),
                 "syncState must leave a deliberately-entered sub-state alone");
     }
@@ -154,6 +149,7 @@ class StateTest {
     void deathIsAStateNotABoolean() {
         player.setHp(0);
         ctx.syncState();
+
         assertInstanceOf(GameOverState.class, ctx.getState());
         assertEquals(4, ctx.allowedVerbs().size());
         assertFalse(ctx.allowedVerbs().contains("north"));
@@ -178,7 +174,8 @@ class StateTest {
     void aWoundedHunterEnrages() {
         Monster m = monster("Skeleton", 20, 3);
         m.setState(new HuntingState());
-        m.takeDamage(12); // 40% left, under the 45% enrage threshold
+        m.takeDamage(12);                 // 40% left, under the 45% enrage threshold
+
         assertInstanceOf(EnragedState.class, m.getState().next(m, player));
     }
 
@@ -186,7 +183,8 @@ class StateTest {
     void aBadlyWoundedMonsterFlees() {
         Monster m = monster("Skeleton", 20, 3);
         m.setState(new HuntingState());
-        m.takeDamage(16); // 20% left, under the 30% flee threshold
+        m.takeDamage(16);                 // 20% left, under the 30% flee threshold
+
         assertInstanceOf(FleeingState.class, m.getState().next(m, player));
     }
 
@@ -195,6 +193,7 @@ class StateTest {
         Monster m = monster("Skeleton", 20, 3);
         m.setState(new HuntingState());
         m.takeDamage(20);
+
         MonsterState next = m.getState().next(m, player);
         assertInstanceOf(DeadState.class, next);
         assertFalse(next.canAct());
@@ -213,6 +212,7 @@ class StateTest {
     void combatNoLongerBranchesOnStateNames() throws Exception {
         String source = java.nio.file.Files.readString(
                 java.nio.file.Path.of("src/main/java/dungeonforge/core/Combat.java"));
+
         assertFalse(source.contains("getStateName"));
         assertFalse(source.contains("\"enraged\""));
         assertFalse(source.contains("\"fleeing\""));
@@ -225,6 +225,7 @@ class StateTest {
     void aMonsterHasBothAStateAndAStrategy() {
         Monster m = monster("Bone Priest", 20, 3);
         m.setStrategy(new HealerStrategy());
+
         assertNotNull(m.getState());
         assertNotNull(m.getStrategy());
         assertEquals("healer", m.getStrategy().name());
@@ -237,7 +238,9 @@ class StateTest {
         Monster priest = monster("Bone Priest", 20, 3);
         priest.setStrategy(new HealerStrategy());
         assertEquals("healer", priest.getStrategy().name());
+
         priest.setState(new EnragedState());
+
         assertEquals("aggressive", priest.getStrategy().name(),
                 "EnragedState.onEnter should swap the strategy -- state decides WHEN, strategy is WHAT");
     }
@@ -254,8 +257,10 @@ class StateTest {
     void changingStrategyDoesNotChangeState() {
         Monster m = monster("Skeleton", 20, 3);
         m.setState(new HuntingState());
+
         CombatStrategy before = m.getStrategy();
         m.setStrategy(new SkittishStrategy());
+
         assertInstanceOf(HuntingState.class, m.getState(),
                 "swapping tactics must not move the monster through its lifecycle");
         assertNotSame(before, m.getStrategy());
@@ -266,11 +271,13 @@ class StateTest {
     @Test
     void earlierWeeksStillHold() {
         assertEquals(19, ctx.getWorld().getMonsterFactory().blueprintCount(), "Week 4");
+
         Room start = ctx.getCurrentRoom();
         run("north");
         assertNotSame(start, ctx.getCurrentRoom());
         assertTrue(history.undoLast(), "Week 7 undo");
         assertSame(start, ctx.getCurrentRoom());
+
         RandomSource.getInstance().reseed(7L);
         int a = new GameWorld(new Player("A")).totalMonsters();
         RandomSource.getInstance().reseed(7L);

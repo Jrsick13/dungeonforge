@@ -7,8 +7,6 @@ import dungeonforge.events.AchievementSystem;
 import dungeonforge.events.Quest;
 import dungeonforge.events.QuestTracker;
 import dungeonforge.items.Item;
-import dungeonforge.states.ExploringState;
-import dungeonforge.states.InventoryState;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,16 +55,15 @@ public class CommandParser {
 
         verb = aliases.getOrDefault(verb, verb);
 
-        if (!ctx.allowedVerbs().contains(verb)) {
-            return new NoCommand(ctx.getBus(),
-                    "You cannot '" + verb + "' in " + ctx.getState().name()
-                            + ". Available: " + String.join(", ", ctx.allowedVerbs()));
-        }
-
         CommandFactory factory = registry.get(verb);
         if (factory == null) {
             return new NoCommand(ctx.getBus(),
                     "You cannot '" + verb + "' here. Type 'help' for what you can do.");
+        }
+        if (!ctx.allowedVerbs().contains(verb)) {
+            return new NoCommand(ctx.getBus(),
+                    "You cannot do that in " + ctx.getState().name() + " mode. " +
+                    "\n    Available here: " + String.join(", ", ctx.allowedVerbs()));
         }
         return factory.create(ctx, args);
     }
@@ -76,6 +73,11 @@ public class CommandParser {
         register("north", (c, a) -> new MoveCommand(c, "north"));
         register("south", (c, a) -> new MoveCommand(c, "south"));
         register("down",  (c, a) -> new MoveCommand(c, "down"));
+
+        // WEEK 9 (PROVIDED) -- the whole wiring cost of two new verbs. Four lines.
+        register("equip", EquipCommand::new);
+        alias("e", "equip");
+        register("enchant", EnchantCommand::new);
         alias("n", "north");
         alias("s", "south");
         alias("d", "down");
@@ -143,25 +145,19 @@ public class CommandParser {
         }));
 
         register("help", (c, a) -> new SimpleCommand("help",
-                () -> c.getBus().message("Available: " + String.join(", ", c.allowedVerbs())
-                        + "\n  Aliases: " + aliases)));
+                () -> c.getBus().message("[" + c.getState().name() + "] you can: "
+                        + String.join(", ", c.allowedVerbs()))));
         alias("?", "help");
+
+        register("pack", (c, a) -> new SimpleCommand("pack", c::openPack));
+        register("back", (c, a) -> new SimpleCommand("back", c::closePack));
+
 
         register("quit", (c, a) -> new SimpleCommand("quit", () -> {
             c.getBus().message("You lay down your pack.");
             c.stop();
         }));
         alias("exit", "quit");
-
-        register("pack", (c, a) -> new SimpleCommand("pack", () -> {
-            c.transitionTo(new InventoryState());
-            c.getBus().message("You open your pack.");
-        }));
-
-        register("back", (c, a) -> new SimpleCommand("back", () -> {
-            c.transitionTo(new ExploringState());
-            c.getBus().message("You close your pack.");
-        }));
     }
 
     /** WEEK 7 -- assembles a MACRO COMMAND at parse time from whatever is in the room. */

@@ -35,10 +35,6 @@ public class MonsterDef {
         this.strategy = strategy;
     }
 
-    public String getId() {
-        return id;
-    }
-
     @Override
     public String toString() {
         return id + "(" + name + " hp=" + hp + " atk=" + attack + " theme=" + theme
