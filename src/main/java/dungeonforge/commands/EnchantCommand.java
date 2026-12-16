@@ -1,6 +1,6 @@
 package dungeonforge.commands;
 
-import dungeonforge.items.EnchantmentForge;
+import dungeonforge.items.EnchantmentRegistry;
 import dungeonforge.items.Item;
 import dungeonforge.items.Weapon;
 
@@ -17,24 +17,27 @@ import dungeonforge.items.Weapon;
  */
 public class EnchantCommand extends AbstractCommand {
 
+    private static final EnchantmentRegistry REGISTRY = new EnchantmentRegistry();
+
     private Weapon before;
     private Weapon after;
+    private boolean wasEquipped;
 
     public EnchantCommand(GameContext ctx, String args) { super(ctx, args); }
 
     @Override
     protected boolean doExecute() {
-        // "slag cleaver with flaming"  ->  split on the LAST " with "
+        String options = String.join("|", REGISTRY.known());
         int at = args.toLowerCase().lastIndexOf(" with ");
         if (at < 0) {
-            bus().message("Try: enchant <weapon> with <flaming|frost|vampiric>");
+            bus().message("Try: enchant <weapon> with <" + options + ">");
             return false;
         }
         String target = args.substring(0, at).trim();
         String enchantment = args.substring(at + 6).trim();
 
-        if (!EnchantmentForge.isKnown(enchantment)) {
-            bus().message("No such enchantment: " + enchantment);
+        if (!REGISTRY.isKnown(enchantment)) {
+            bus().message("No such enchantment: " + enchantment + " (known: " + options + ")");
             return false;
         }
         Item item = player().findItem(target);
@@ -47,23 +50,18 @@ public class EnchantCommand extends AbstractCommand {
             return false;
         }
 
-        Weapon result = EnchantmentForge.enchant(w, enchantment);
-        if (result == null) {
-            // THE MESSAGE THAT SHOULD NOT EXIST. There is nothing wrong with the request.
-            // There is simply no class for the weapon it would produce.
-            bus().message("That weapon cannot take another " + enchantment + " enchantment.");
-            return false;
-        }
+        Weapon result = REGISTRY.apply(enchantment, w);
 
+        wasEquipped = (player().getEquippedWeapon() == w);
         before = w;
         after = result;
         player().removeItem(w);
         player().addItem(result);
+        if (wasEquipped) {
+            player().equip(after);
+        }
         bus().message("The " + w.getName() + " is now " + result.describe());
 
-        // KNOWN DEFECT (US-7.2). `result` is a DIFFERENT OBJECT. If the old weapon was the
-        // equipped one, the equipped slot still points at the unenchanted original, and the
-        // player's damage does not change. Equip, enchant, then check `status` and see.
         return true;
     }
 

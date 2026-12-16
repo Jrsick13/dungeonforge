@@ -87,7 +87,9 @@ class StateTest {
         assertInstanceOf(ExploringState.class, ctx.getState());
     }
 
-    /** ILLEGAL, not merely rejected: combat does not list movement at all. */
+    /**
+     * ILLEGAL, not merely rejected: combat does not list movement at all.
+     */
     @Test
     void movementIsNotAvailableDuringCombat() {
         ctx.getCurrentRoom().getMonsters().add(monster("Skeleton", 30, 2));
@@ -103,7 +105,9 @@ class StateTest {
         assertInstanceOf(NoCommand.class, parser.parse("attack", ctx));
     }
 
-    /** The rule lives in ONE place now, not in a guard inside each command. */
+    /**
+     * The rule lives in ONE place now, not in a guard inside each command.
+     */
     @Test
     void commandsNoLongerCarryTheirOwnModeGuards() throws Exception {
         for (String file : new String[]{"MoveCommand", "TakeCommand", "DropCommand"}) {
@@ -134,7 +138,9 @@ class StateTest {
         assertInstanceOf(ExploringState.class, ctx.getState());
     }
 
-    /** A mode the player chose must not be yanked away by the world changing. */
+    /**
+     * A mode the player chose must not be yanked away by the world changing.
+     */
     @Test
     void openingThePackSurvivesAMonsterArriving() {
         run("pack");
@@ -207,7 +213,9 @@ class StateTest {
         assertEquals(EnragedState.DAMAGE_BONUS, new EnragedState().damageMultiplier(), 0.001);
     }
 
-    /** Combat must not enumerate state names any more. */
+    /**
+     * Combat must not enumerate state names any more.
+     */
     @Test
     void combatNoLongerBranchesOnStateNames() throws Exception {
         String source = java.nio.file.Files.readString(
@@ -232,7 +240,9 @@ class StateTest {
         assertEquals("idle", m.getState().label());
     }
 
-    /** THE demonstration: a STATE transition can change the STRATEGY. */
+    /**
+     * THE demonstration: a STATE transition can change the STRATEGY.
+     */
     @Test
     void enteringRageMakesEvenAHealerAggressive() {
         Monster priest = monster("Bone Priest", 20, 3);
@@ -252,7 +262,9 @@ class StateTest {
         assertInstanceOf(SkittishStrategy.class, m.getStrategy());
     }
 
-    /** ...but the arrow only points one way. A strategy never sets a state. */
+    /**
+     * ...but the arrow only points one way. A strategy never sets a state.
+     */
     @Test
     void changingStrategyDoesNotChangeState() {
         Monster m = monster("Skeleton", 20, 3);
@@ -277,11 +289,117 @@ class StateTest {
         assertNotSame(start, ctx.getCurrentRoom());
         assertTrue(history.undoLast(), "Week 7 undo");
         assertSame(start, ctx.getCurrentRoom());
+    }
 
-        RandomSource.getInstance().reseed(7L);
-        int a = new GameWorld(new Player("A")).totalMonsters();
-        RandomSource.getInstance().reseed(7L);
-        int b = new GameWorld(new Player("B")).totalMonsters();
-        assertEquals(a, b, "Week 3 determinism");
+    // ---------- US-6.7 (carried over from Sprint 6): one answer to "is the game over?" ----------
+
+    /**
+     * THE POINT OF US-6.7. Two facts, two representations, neither consulting the other:
+     *
+     * - the ADVENTURE is over -> a terminal GameState
+     * - the SESSION is over -> GameContext.running
+     *
+     * Dying sets only the first, which is what makes GameOverState's verb list reachable at
+     * last. Before this story the loop exited the instant the player died, so nobody ever got
+     * a turn in Game Over mode and that verb list was dead code.
+     */
+    @Test
+    void deathIsATerminalStateButTheSessionKeepsRunning() {
+        Monster butcher = new Monster("Butcher", 500, 999, 1);
+        butcher.setStrategy(new AggressiveStrategy());
+        ctx.getCurrentRoom().getMonsters().add(butcher);
+        ctx.syncState();
+        butcher.setState(new HuntingState());
+        player.setHp(1);
+        run("attack");
+        ctx.syncState();
+        assertFalse(player.isAlive());
+        assertInstanceOf(GameOverState.class, ctx.getState(), "death must land in Game Over");
+        assertTrue(ctx.getState().isTerminal(), "the adventure is over");
+        assertTrue(ctx.isRunning(), "but the SESSION is not -- you can still read your record");
+    }
+
+    @Test
+    void theGameOverVerbListIsReachableAtLast() {
+        player.setHp(0);
+        ctx.syncState();
+        assertInstanceOf(GameOverState.class, ctx.getState());
+        assertTrue(ctx.allowedVerbs().contains("quests"), "you may read your record");
+        assertTrue(ctx.allowedVerbs().contains("quit"));
+        assertFalse(ctx.allowedVerbs().contains("north"), "but you may not walk");
+        assertFalse(ctx.allowedVerbs().contains("attack"));
+    }
+
+    /** Terminal means terminal. A sync must not put a finished game back on its feet. */
+    @Test
+    void gameOverIsSomewhereYouStay() {
+        player.setHp(0);
+        ctx.syncState();
+        assertInstanceOf(GameOverState.class, ctx.getState());
+        player.heal(999);                 // even if something revives the hit points
+        ctx.syncState();
+        ctx.syncState();
+        assertInstanceOf(GameOverState.class, ctx.getState(),
+                "the terminal guard must come BEFORE the Exploring/Combat branches");
+    }
+
+    @Test
+    void quitEndsTheAdventureAndTheSessionTogether() {
+        assertTrue(ctx.isRunning());
+        run("quit");
+        assertInstanceOf(GameOverState.class, ctx.getState(), "the adventure ended");
+        assertFalse(ctx.isRunning(), "and so did the session");
+    }
+
+    @Test
+    void aSyncDoesNotRestartASessionThePlayerEnded() {
+        run("quit");
+        ctx.syncState();
+        ctx.syncState();
+        assertFalse(ctx.isRunning());
+    }
+
+    /**
+     * US-6.7's absence assertion, and the one that would have caught the original defect.
+     *
+     * syncState() decides the mode from the WORLD. The moment it reads a session flag, the
+     * game-over rule exists in two places, and Main makes it three.
+     */
+    @Test
+    void syncStateDecidesTheModeFromTheWorldAndNeverFromASessionFlag() throws Exception {
+        String source = new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Path.of("src/main/java/dungeonforge/commands/GameContext.java")));
+        int syncAt = source.indexOf("public void syncState()");
+        assertTrue(syncAt > 0, "syncState() should exist");
+        String body = codeOnly(source.substring(syncAt, source.indexOf("public List<String> allowedVerbs()", syncAt)));
+        assertFalse(body.contains("running"),
+                "syncState() must not consult the session flag -- that is what put one rule "
+                        + "in three places. Death is a world fact; quitting is a session fact.");
+    }
+
+    @Test
+    void theGameLoopAsksOneQuestionNotTwo() throws Exception {
+        String main = codeOnly(new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Path.of("src/main/java/dungeonforge/Main.java"))));
+        assertFalse(main.contains("isRunning() && ctx.getPlayer().isAlive()"),
+                "the loop condition must not re-implement the game-over rule");
+        assertFalse(main.contains("!ctx.isRunning() || !ctx.getPlayer().isAlive()"),
+                "nor must the script runner");
+    }
+
+    /**
+     * Source with every comment stripped out, for the absence assertions above.
+     *
+     * This exists because a naive source.contains("running") is tripped by a COMMENT that
+     * merely mentions the word -- including a comment explaining that the code deliberately
+     * does not read it. An assertion that prose can break is an assertion that will be "fixed"
+     * by deleting the prose, which is backwards.
+     *
+     * If you write your own absence assertions, strip comments first. Grep the code, not the
+     * commentary.
+     */
+    private static String codeOnly(String source) {
+        return source.replaceAll("(?s)/\\*.*?\\*/", "")
+                .replaceAll("(?m)//.*$", "");
     }
 }

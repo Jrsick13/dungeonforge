@@ -161,8 +161,8 @@ called `FlamingFrostWeapon`.
 
 | | Given / When / Then |
 |---|---|
-| **AC1** | **Given** the `items` package, **then** `Weapon` is an *interface* and `BasicWeapon` is the only plain implementation of it. |
-| **AC2** | **Given** the `items` package, **then** `WeaponDecorator` is abstract, implements `Weapon`, and holds a `protected final Weapon wrapped`. |
+| **AC1** | **Given** the `items` package, **then** `BasicWeapon` is an *interface* and `BasicWeapon` is the only plain implementation of it. |
+| **AC2** | **Given** the `items` package, **then** `WeaponDecorator` is abstract, implements `BasicWeapon`, and holds a `protected final Weapon wrapped`. |
 | **AC3** | **Given** the `items` package, **then** exactly three concrete decorators exist: Flaming, Frost, Vampiric. |
 | **AC4** | **When** I run `ls items/ \| grep -E '(FlamingFrost\|FlamingVampiric\|FrostVampiric)'`, **then** there are **zero matches**. |
 | **AC5** | **When** I grep the `items` package for the fire damage bonus, **then** it appears in **exactly one file** (it starts in five). |

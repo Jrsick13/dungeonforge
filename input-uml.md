@@ -2437,6 +2437,7 @@ public class BossRoomPopulator extends RoomPopulator {
 
 
 File: C:\Users\deleo\IdeaProjects\dungeonforge\src\main\java\dungeonforge\factory\CryptThemeKit.java
+
 ```java
 package dungeonforge.factory;
 
@@ -2446,7 +2447,7 @@ import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
 import dungeonforge.items.Potion;
 import dungeonforge.items.Treasure;
-import dungeonforge.items.Weapon;
+import dungeonforge.items.BasicWeapon;
 
 /** WEEK 4 -- ABSTRACT FACTORY. Damp stone, the undead, bone charms. */
 public class CryptThemeKit implements ThemeKit {
@@ -2454,15 +2455,20 @@ public class CryptThemeKit implements ThemeKit {
     private final MonsterFactory factory;
 
     private static final String[] FLAVORS = {
-        "Damp stone. Something drips in the dark, patiently.",
-        "Burial niches line the walls. Most are empty. Most.",
-        "The air tastes of old dust and older grief.",
-        "Your footsteps come back a half-second late."
+            "Damp stone. Something drips in the dark, patiently.",
+            "Burial niches line the walls. Most are empty. Most.",
+            "The air tastes of old dust and older grief.",
+            "Your footsteps come back a half-second late."
     };
 
-    public CryptThemeKit(MonsterFactory factory) { this.factory = factory; }
+    public CryptThemeKit(MonsterFactory factory) {
+        this.factory = factory;
+    }
 
-    @Override public String themeName() { return "Crypt"; }
+    @Override
+    public String themeName() {
+        return "Crypt";
+    }
 
     @Override
     public Monster createMonster(int depth) {
@@ -2478,10 +2484,14 @@ public class CryptThemeKit implements ThemeKit {
     @Override
     public Item createLoot(int depth) {
         switch (RandomSource.getInstance().nextInt(4)) {
-            case 0:  return new Weapon("Bone Shortsword", 2.0, 40 + depth * 10, 5 + depth);
-            case 1:  return new Armor("Grave Shroud", 3.0, 35 + depth * 8, 2 + depth);
-            case 2:  return new Potion("Vial of Still Water", 0.4, 25, 18 + depth * 3);
-            default: return new Treasure("Bone Charm", 0.2, 60 + depth * 15);
+            case 0:
+                return new BasicWeapon("Bone Shortsword", 2.0, 40 + depth * 10, 5 + depth);
+            case 1:
+                return new Armor("Grave Shroud", 3.0, 35 + depth * 8, 2 + depth);
+            case 2:
+                return new Potion("Vial of Still Water", 0.4, 25, 18 + depth * 3);
+            default:
+                return new Treasure("Bone Charm", 0.2, 60 + depth * 15);
         }
     }
 
@@ -2496,6 +2506,7 @@ public class CryptThemeKit implements ThemeKit {
 
 
 File: C:\Users\deleo\IdeaProjects\dungeonforge\src\main\java\dungeonforge\factory\ForgeThemeKit.java
+
 ```java
 package dungeonforge.factory;
 
@@ -2505,7 +2516,7 @@ import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
 import dungeonforge.items.Potion;
 import dungeonforge.items.Treasure;
-import dungeonforge.items.Weapon;
+import dungeonforge.items.BasicWeapon;
 
 /** WEEK 4 -- ABSTRACT FACTORY. Heat, imps, fire-forged steel. */
 public class ForgeThemeKit implements ThemeKit {
@@ -2513,15 +2524,20 @@ public class ForgeThemeKit implements ThemeKit {
     private final MonsterFactory factory;
 
     private static final String[] FLAVORS = {
-        "Heat rolls off the walls in slow waves.",
-        "Cinders drift upward from a grate in the floor.",
-        "Somewhere below, a hammer strikes. Nobody is holding it.",
-        "The stone here has been melted and re-set, badly."
+            "Heat rolls off the walls in slow waves.",
+            "Cinders drift upward from a grate in the floor.",
+            "Somewhere below, a hammer strikes. Nobody is holding it.",
+            "The stone here has been melted and re-set, badly."
     };
 
-    public ForgeThemeKit(MonsterFactory factory) { this.factory = factory; }
+    public ForgeThemeKit(MonsterFactory factory) {
+        this.factory = factory;
+    }
 
-    @Override public String themeName() { return "Forge"; }
+    @Override
+    public String themeName() {
+        return "Forge";
+    }
 
     @Override
     public Monster createMonster(int depth) {
@@ -2537,10 +2553,14 @@ public class ForgeThemeKit implements ThemeKit {
     @Override
     public Item createLoot(int depth) {
         switch (RandomSource.getInstance().nextInt(4)) {
-            case 0:  return new Weapon("Slag Cleaver", 4.0, 55 + depth * 12, 7 + depth);
-            case 1:  return new Armor("Scorched Plate", 6.0, 60 + depth * 10, 4 + depth);
-            case 2:  return new Potion("Quench Draught", 0.4, 30, 22 + depth * 3);
-            default: return new Treasure("Ingot of Bright Iron", 2.0, 80 + depth * 18);
+            case 0:
+                return new BasicWeapon("Slag Cleaver", 4.0, 55 + depth * 12, 7 + depth);
+            case 1:
+                return new Armor("Scorched Plate", 6.0, 60 + depth * 10, 4 + depth);
+            case 2:
+                return new Potion("Quench Draught", 0.4, 30, 22 + depth * 3);
+            default:
+                return new Treasure("Ingot of Bright Iron", 2.0, 80 + depth * 18);
         }
     }
 
@@ -2555,6 +2575,7 @@ public class ForgeThemeKit implements ThemeKit {
 
 
 File: C:\Users\deleo\IdeaProjects\dungeonforge\src\main\java\dungeonforge\factory\FrostThemeKit.java
+
 ```java
 package dungeonforge.factory;
 
@@ -2564,7 +2585,7 @@ import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
 import dungeonforge.items.Potion;
 import dungeonforge.items.Treasure;
-import dungeonforge.items.Weapon;
+import dungeonforge.items.BasicWeapon;
 
 /** WEEK 4 -- ABSTRACT FACTORY. Cold, rime, things that were people. */
 public class FrostThemeKit implements ThemeKit {
@@ -2572,15 +2593,20 @@ public class FrostThemeKit implements ThemeKit {
     private final MonsterFactory factory;
 
     private static final String[] FLAVORS = {
-        "Your breath hangs in the air and does not disperse.",
-        "Rime creeps across the floor toward your boots.",
-        "It is silent here in a way that feels deliberate.",
-        "Ice sheets the walls, and something moves behind it."
+            "Your breath hangs in the air and does not disperse.",
+            "Rime creeps across the floor toward your boots.",
+            "It is silent here in a way that feels deliberate.",
+            "Ice sheets the walls, and something moves behind it."
     };
 
-    public FrostThemeKit(MonsterFactory factory) { this.factory = factory; }
+    public FrostThemeKit(MonsterFactory factory) {
+        this.factory = factory;
+    }
 
-    @Override public String themeName() { return "Frost"; }
+    @Override
+    public String themeName() {
+        return "Frost";
+    }
 
     @Override
     public Monster createMonster(int depth) {
@@ -2596,10 +2622,14 @@ public class FrostThemeKit implements ThemeKit {
     @Override
     public Item createLoot(int depth) {
         switch (RandomSource.getInstance().nextInt(4)) {
-            case 0:  return new Weapon("Rime Shard", 1.5, 50 + depth * 11, 6 + depth);
-            case 1:  return new Armor("Frostweave Cloak", 2.0, 45 + depth * 9, 3 + depth);
-            case 2:  return new Potion("Warming Cordial", 0.4, 28, 20 + depth * 3);
-            default: return new Treasure("Frozen Tear", 0.1, 90 + depth * 20);
+            case 0:
+                return new BasicWeapon("Rime Shard", 1.5, 50 + depth * 11, 6 + depth);
+            case 1:
+                return new Armor("Frostweave Cloak", 2.0, 45 + depth * 9, 3 + depth);
+            case 2:
+                return new Potion("Warming Cordial", 0.4, 28, 20 + depth * 3);
+            default:
+                return new Treasure("Frozen Tear", 0.1, 90 + depth * 20);
         }
     }
 

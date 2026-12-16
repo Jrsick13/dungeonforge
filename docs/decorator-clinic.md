@@ -24,7 +24,7 @@ you must edit, and every *line* within each file.
 | | | |
 
 **Step 3.** Now the question that matters. `FlamingFrostWeapon` needs the fire arithmetic because
-it is a flaming weapon. It inherits from `Weapon`, which does not have it. It cannot inherit from
+it is a flaming weapon. It inherits from `BasicWeapon`, which does not have it. It cannot inherit from
 `FlamingWeapon` *and* `FrostWeapon`.
 
 **In one sentence: which language rule forced the duplication?**

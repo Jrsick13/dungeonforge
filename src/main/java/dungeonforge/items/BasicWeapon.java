@@ -12,14 +12,14 @@ package dungeonforge.items;
  * the fields went from private to protected, and getDamage()/getValue()/describe() stopped
  * being things only this class decides.
  */
-public class Weapon implements Item {
+public class BasicWeapon implements Weapon {
 
     protected final String name;
     protected final double weight;
     protected final int value;
     protected final int damage;
 
-    public Weapon(String name, double weight, int value, int damage) {
+    public BasicWeapon(String name, double weight, int value, int damage) {
         this.name = name;
         this.weight = weight;
         this.value = value;

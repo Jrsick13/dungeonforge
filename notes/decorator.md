@@ -19,14 +19,14 @@ That is why the answer is not "be more disciplined" but "stop using inheritance 
 
 | Part | In DungeonForge | In Head First |
 |---|---|---|
-| Component | `Weapon` (interface) | `Beverage` |
+| Component | `BasicWeapon` (interface) | `Beverage` |
 | Concrete Component | `BasicWeapon` | `HouseBlend`, `DarkRoast` |
-| Decorator | `WeaponDecorator` (abstract, HAS-A `Weapon`) | `CondimentDecorator` |
+| Decorator | `WeaponDecorator` (abstract, HAS-A `BasicWeapon`) | `CondimentDecorator` |
 | Concrete Decorator | `FlamingWeapon`, `FrostWeapon`, `VampiricWeapon`, `KeenWeapon` | `Mocha`, `Whip`, `Soy` |
 
 ## The question everyone asks
 
-> "`WeaponDecorator` implements `Weapon` **and** holds a `Weapon`. Isn't that just inheritance
+> "`WeaponDecorator` implements `BasicWeapon` **and** holds a `BasicWeapon`. Isn't that just inheritance
 > again?"
 
 No, and the answer is a number.
@@ -43,7 +43,7 @@ and that is exactly the point — Head First calls it *transparency*.
 
 ## Interface or abstract class?
 
-Head First uses an abstract class for `Beverage`; we use an interface for `Weapon`. Both are
+Head First uses an abstract class for `Beverage`; we use an interface for `BasicWeapon`. Both are
 correct. The pattern requires a **shared supertype**, not specifically a class.
 
 Use an abstract class when the component has shared state or shared implementation worth
