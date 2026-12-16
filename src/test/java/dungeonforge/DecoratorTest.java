@@ -20,6 +20,7 @@ import dungeonforge.items.FlamingWeapon;
 import dungeonforge.items.FrostWeapon;
 import dungeonforge.items.VampiricWeapon;
 import dungeonforge.items.Weapon;
+import dungeonforge.items.KeenWeapon;
 import dungeonforge.states.HuntingState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -189,5 +190,32 @@ class DecoratorTest {
         assertTrue(player.getHp() > before - 12,
                 "lifesteal must offset some of the counter-attack; got " + player.getHp());
         assertTrue(m.getHp() < 200);
+    }
+
+    // ================= US-7.4: decorator ordering and stacking =================
+
+    @Test
+    void orderChangesTheResultForMultiplyingDecorators() {
+        Weapon keenThenFlaming = new FlamingWeapon(new KeenWeapon(sword()));
+        Weapon flamingThenKeen = new KeenWeapon(new FlamingWeapon(sword()));
+
+        assertEquals(16, keenThenFlaming.getDamage()); // round(8 * 1.5) + 4 = 12 + 4
+        assertEquals(18, flamingThenKeen.getDamage()); // round((8 + 4) * 1.5) = round(18)
+    }
+
+    @Test
+    void orderChangesHowMuchAVampiricWeaponDrinks() {
+        Weapon vampiricOverFlaming = new VampiricWeapon(new FlamingWeapon(sword()));
+        Weapon flamingOverVampiric = new FlamingWeapon(new VampiricWeapon(sword()));
+
+        assertEquals(3, vampiricOverFlaming.lifesteal()); // (8 + 4) / 4 = 3
+        assertEquals(2, flamingOverVampiric.lifesteal()); // 8 / 4 = 2
+    }
+
+    @Test
+    void describeWorksOnThreeDeepStack() {
+        Weapon stacked = new VampiricWeapon(new FrostWeapon(new FlamingWeapon(sword())));
+        assertEquals("Vampiric Frost Flaming Iron Sword", stacked.getName());
+        assertTrue(stacked.describe().startsWith("Vampiric Frost Flaming Iron Sword"));
     }
 }

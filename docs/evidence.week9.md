@@ -137,18 +137,7 @@ exist in any design. Which is which, and how do you know?
 **Paste `git diff --stat HEAD~1` for the commit that added the fourth enchantment:**
 
 ```
-[week-9-decorator 2298864] Implement US-7.3: add KeenWeapon decorator and register keen
- 12 files changed, 123 insertions(+), 262 deletions(-)
- create mode 100644 src/main/java/dungeonforge/items/BasicWeapon.java
- delete mode 100644 src/main/java/dungeonforge/items/EnchantmentForge.java
- create mode 100644 src/main/java/dungeonforge/items/EnchantmentRegistry.java
- delete mode 100644 src/main/java/dungeonforge/items/FlamingFrostVampiricWeapon.java
- delete mode 100644 src/main/java/dungeonforge/items/FlamingFrostWeapon.java
- delete mode 100644 src/main/java/dungeonforge/items/FlamingVampiricWeapon.java
- delete mode 100644 src/main/java/dungeonforge/items/FrostVampiricWeapon.java
- create mode 100644 src/main/java/dungeonforge/items/KeenWeapon.java
- create mode 100644 src/main/java/dungeonforge/items/WeaponDecorator.java
- create mode 100644 src/test/java/dungeonforge/DecoratorTest.java
+
 ```
 
 **New files:** ______  **Modified files:** ______  **Lines added to modified files:** ______

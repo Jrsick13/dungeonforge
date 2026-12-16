@@ -15,40 +15,43 @@ but it is not the interesting number.
 ```bash
 grep -rn "damage + 4" src/main/java/dungeonforge/items/
 ```
-
+src\main\java\dungeonforge\items\FlamingWeapon.java:20: return wrapped.getDamage() + 4;
 **Step 2.** Suppose the designer decides fire should do 5 damage instead of 4. List every file
 you must edit, and every *line* within each file.
 
 | File | Line(s) | What the edit is |
-|---|---|---|
-| | | |
+|---|---------|---|
+|src/main/java/dungeonforge/items/FlamingWeapon.java| 20      | Change wrapped.getDamage() + 4 to wrapped.getDamage() + 5|
 
 **Step 3.** Now the question that matters. `FlamingFrostWeapon` needs the fire arithmetic because
 it is a flaming weapon. It inherits from `BasicWeapon`, which does not have it. It cannot inherit from
 `FlamingWeapon` *and* `FrostWeapon`.
 
 **In one sentence: which language rule forced the duplication?**
-
+Single inheritance in Java—a class can extend only one superclass (extends), so FlamingFrostWeapon cannot inherit from both FlamingWeapon and FrostWeapon while also extending BasicWeapon.
+Java only supports single class inheritance (extends), so a subclass cannot inherit simultaneously from FlamingWeapon and FrostWeapon while also extending BasicWeapon.
 **Step 4.** Head First, p. 86, says inheritance is "powerful but... not necessarily the best way
 to achieve flexibility." Rewrite that sentence as a specific claim about this package, with your
 number from Step 1 in it.
 
-> *Answer:* ________________________________________________
+> *Answer:* In dungeonforge.items, inheritance is powerful, but having to duplicate fire-damage logic across separate combination classes rather than wrapping behavior with WeaponDecorator is why the current design isolates + 4 to 1 place (FlamingWeapon.java line 20).
 
 ---
 
 ## D2 — The refusal that is not about the player · 7 pts
 
 **Step 1.** In the running game, enchant a weapon with `flaming` twice. Record the message.
-
+The Flaming Notched Shortsword is now Flaming Flaming Notched Shortsword [dmg 5] (2.5kg, 25g)
 **Step 2.** Open `EnchantmentForge.enchant()` and find the line that produced it. Paste it.
 
 **Step 3.** Answer three questions in one sentence each.
 
 1. Is a twice-flaming weapon unreasonable as a *game* idea?
+   No, stacking the same enchantment or combining effects can be a fun gameplay option rather than an inherently invalid game mechanic.
 2. Is it unreasonable as a *code* idea?
+   No, wrapping a Weapon in another decorator instance is straightforward in code when decorators compose cleanly.
 3. What, precisely, is the refusal actually reporting?
-
+   It reports a structural gap in the old combination-class/forge design (missing a pre-built combination or refusal branch), not a rule about the player's actions or resources.
 **Step 4.** Count the branches that exist purely to say no.
 
 ```bash
@@ -76,10 +79,10 @@ This is the headline experiment. You will measure the *same feature* in both des
 `EnchantmentForge`, work out what adding `keen` would have cost the starter:
 
 | | Count |
-|---|---|
-| New classes needed | |
-| Existing classes needing edits | |
-| New `instanceof` tests in `EnchantmentForge` | |
+|---|-------|
+| New classes needed | 8     |
+| Existing classes needing edits |   EnchantmentForge.java    |
+| New `instanceof` tests in `EnchantmentForge` |  Each of the 7 existing combinations gains 1 new check for keen (7 branches), plus the 8 new keen combinations and updates to baseDamage() / baseValue().     |
 
 *(For the third row: every existing enchantment's block gains one branch per new combination,
 and both `baseDamage()` and `baseValue()` gain one line per new class.)*
@@ -103,7 +106,7 @@ git diff --stat HEAD~1
 "linear" and "exponential" correctly, or do not use them at all.
 
 ---
-
+State clearly that the combination-class/forge approach grows exponentially ($O(2^n)$ combinations as enchantments are added), whereas adding a decorator + one registry entry grows linearly ($O(1)$ per enchantment / linear in the number of enchantments).
 ## D4 — What did not change, and what you did yourself · 4 pts
 
 **Step 1.** List the classes that compute combat outcomes:
@@ -111,6 +114,12 @@ git diff --stat HEAD~1
 ```bash
 grep -rln "getAttackPower\|lifesteal" src/main/java/dungeonforge/core/
 ```
+
+src\main\java\dungeonforge\core\Combat.java:98:        return Math.max(1,
+(int)Math.round(m.getAttackPower() * m.getState().damageMultiplier()));
+src\main\java\dungeonforge\core\Entity.java:27:    public int getAttackPower()  {
+return attackPower; }
+src\main\java\dungeonforge\core\Player.java:57:    public int getAttackPower() {
 
 **Step 2.** For each, run `git diff main -- <file>` and record the number of changed lines.
 
@@ -131,7 +140,7 @@ had to fix yourself. Name it and say why the pattern was never going to help.
 > sub-task list for US-7.2 — one of the tasks has a note under it saying exactly this.
 
 ---
-
+Points directly to EnchantCommand (and TurnSnapshot) keeping the equipped weapon / wasEquipped state in sync—wrapping a weapon creates a new Weapon object rather than mutating the existing reference in place, so Decorator itself cannot update Player's equipped slot or restore prior state on undo().
 ## Turning it in
 
 D1–D4 go in `docs/evidence.week9.md` sections 1, 2, 3 and 5. Paste command output, not
