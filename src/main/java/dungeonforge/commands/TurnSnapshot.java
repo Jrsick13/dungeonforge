@@ -36,13 +36,14 @@ public final class TurnSnapshot {
 
     private final int hp, gold, xp;
     private final List<Item> inventory;
-    private final Weapon equipped;
     private final List<Monster> monsters;
     private final List<Item> floorItems;
     private final List<Item> chestContents;
+    private final Weapon equipped;
 
     private final Map<Monster, Integer> monsterHp = new IdentityHashMap<>();
     private final Map<Monster, CombatStrategy> monsterStrategies = new IdentityHashMap<>();
+    // ADDED
     private final Map<Monster, MonsterState> monsterStates = new IdentityHashMap<>();
 
     private TurnSnapshot(Player player, Room room) {

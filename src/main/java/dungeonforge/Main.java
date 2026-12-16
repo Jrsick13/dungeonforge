@@ -15,7 +15,6 @@ import dungeonforge.events.EventType;
 import dungeonforge.events.GameEvent;
 import dungeonforge.events.GameEventListener;
 import dungeonforge.events.QuestTracker;
-import dungeonforge.items.BasicWeapon;
 import dungeonforge.items.Hourglass;
 import dungeonforge.items.Potion;
 
@@ -41,7 +40,7 @@ import java.util.List;
  */
 public final class Main {
 
-    public static final String VERSION = "0.9.0";
+    public static final String VERSION = "0.10.0";
 
     private Main() { }
 
@@ -56,9 +55,13 @@ public final class Main {
     public static void main(String[] args) throws Exception {
         String name = "Delver";
         String script = null;
+        boolean report = false;
         for (String a : args) {
             if (a.startsWith("--seed="))        RandomSource.getInstance().reseed(Long.parseLong(a.substring(7).trim()));
             else if (a.startsWith("--script=")) script = a.substring(9).trim();
+            // WEEK 10 (PROVIDED) -- a bare boolean flag, in the same hand-rolled style as the
+            // two above. Prints the per-level invariant table and exits.
+            else if (a.equals("--report"))      report = true;
             else if (!a.startsWith("--"))       name = a;
         }
 
@@ -71,8 +74,16 @@ public final class Main {
         player.addItem(new Hourglass(2));                 // US-5.4
         // WEEK 9 (PROVIDED) -- a plain weapon to start with, so the enchantment exercises in
         // docs/evidence.md work on turn one instead of waiting on a loot drop.
-        player.addItem(new BasicWeapon("Notched Shortsword", 2.5, 25, 5));
+        player.addItem(new dungeonforge.items.BasicWeapon("Notched Shortsword", 2.5, 25, 5));
         GameWorld world = new GameWorld(player);
+
+        // WEEK 10 -- the diagnostic path. Prints the invariant table and exits before any of
+        // the game's wiring is built, because a diagnostic should need as little of the system
+        // as possible to run.
+        if (report) {
+            System.out.println(dungeonforge.core.DungeonReport.of(world));
+            return;
+        }
 
         EventBus bus = new EventBus();
         QuestTracker quests = new QuestTracker(bus);
@@ -110,7 +121,7 @@ public final class Main {
 
         ctx.syncState();
         while (ctx.isRunning()) {
-            System.out.print("\n[" + ctx.getState().name() + " | HP " + ctx.getPlayer().getHp() + "/"
+            System.out.print("\n["+ctx.getState().name()+" | HP " + ctx.getPlayer().getHp() + "/"
                     + ctx.getPlayer().getMaxHp() + "] > ");
             System.out.flush();
 
@@ -119,9 +130,9 @@ public final class Main {
             if (line == null) break;
             System.out.println();
 
-            Command command = parser.parse(line, ctx);
-            command.execute();
-            history.push(command);
+            Command command = parser.parse(line, ctx);   // text  -> object
+            command.execute();                            // object -> effect
+            history.push(command);                        // object -> undo stack + replay log
             ctx.syncState();
         }
     }
@@ -135,7 +146,6 @@ public final class Main {
      */
     private static void runScript(CommandParser parser, GameContext ctx,
                                   CommandHistory history, List<String> lines) {
-        ctx.syncState();
         for (String line : lines) {
             if (line.isBlank() || line.startsWith("#")) continue;
             if (!ctx.isRunning()) break;
@@ -143,7 +153,6 @@ public final class Main {
             Command command = parser.parse(line, ctx);
             command.execute();
             history.push(command);
-            ctx.syncState();
         }
     }
 

@@ -1,46 +1,33 @@
 package dungeonforge.items;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.UnaryOperator;
 
 public class EnchantmentRegistry {
+    private static final Map<String, UnaryOperator<Weapon>> SPELLS = new LinkedHashMap<>();
 
-    private static final Map<String, UnaryOperator<Weapon>> ENCHANTMENTS;
+    private EnchantmentRegistry() {}
 
     static {
-        Map<String, UnaryOperator<Weapon>> map = new LinkedHashMap<>();
-        map.put("flaming", FlamingWeapon::new);
-        map.put("frost", FrostWeapon::new);
-        map.put("vampiric", VampiricWeapon::new);
-        map.put("keen", KeenWeapon::new);
-        ENCHANTMENTS = Collections.unmodifiableMap(map);
+        SPELLS.put("flaming", FlamingWeapon::new);
+        SPELLS.put("frost", FrostWeapon::new);
+        SPELLS.put("vampiric", VampiricWeapon::new);
+        SPELLS.put("keen", KeenWeapon::new);
     }
 
-    public static boolean isKnown(String name) {
-        if (name == null) {
-            return false;
-        }
-        return ENCHANTMENTS.containsKey(name.trim().toLowerCase());
+    public static boolean isKnown(String enchantment) {
+        return enchantment != null && SPELLS.containsKey(enchantment);
     }
 
-    public static Set<String> known() {
-        return ENCHANTMENTS.keySet();
-    }
+    public static List<String> known() { return new ArrayList<>(SPELLS.keySet()); }
 
-    public static Weapon apply(String name, Weapon weapon) {
-        if (weapon == null) {
-            throw new IllegalArgumentException("weapon must not be null");
-        }
-        if (name == null) {
-            throw new IllegalArgumentException("Unknown enchantment: null");
-        }
-        UnaryOperator<Weapon> spell = ENCHANTMENTS.get(name.trim().toLowerCase());
-        if (spell == null) {
-            throw new IllegalArgumentException("Unknown enchantment: " + name);
-        }
+    public static Weapon apply(String enchantment, Weapon weapon) {
+        UnaryOperator<Weapon> spell = SPELLS.get(enchantment);
+        if (spell == null) { throw new IllegalArgumentException("no such enchantment: " + enchantment); }
         return spell.apply(weapon);
     }
+
 }

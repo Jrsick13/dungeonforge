@@ -24,13 +24,26 @@ public class Player extends Entity {
 
     public Player(String name) {
         super(name,
-                GameConfig.getInstance().getInt("playerStartingHp"),
-                GameConfig.getInstance().getInt("playerStartingAttack"),
-                GameConfig.getInstance().getInt("playerStartingDefense"));
+              GameConfig.getInstance().getInt("playerStartingHp"),
+              GameConfig.getInstance().getInt("playerStartingAttack"),
+              GameConfig.getInstance().getInt("playerStartingDefense"));
     }
 
     /**
      * WEEK 9 (PROVIDED) -- the equipped weapon.
+     *
+     * In Week 7 you were asked, in docs/evidence.md, to list every edit that adding `equip`
+     * would cost. Here is that bill, paid, so you can check your prediction:
+     *
+     *   Player      -- this field, equip(), getEquippedWeapon(), the getAttackPower()
+     *                  override below, and describe()          <- the FEATURE. Unavoidable.
+     *   Combat      -- ONE line, for lifesteal. The damage calculation did not change at all,
+     *                  because the override answers the question Combat already asked. That
+     *                  is Dependency Inversion paying rent.
+     *   EquipCommand + one register() + one alias()             <- the WIRING. Two lines.
+     *
+     * The wiring shrank. The feature did not. That is exactly what Week 7 promised, and it is
+     * worth re-reading your own answer now that you can see the invoice.
      */
     private Weapon equippedWeapon;
 

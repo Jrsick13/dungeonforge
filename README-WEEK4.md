@@ -26,7 +26,7 @@ And `Room` has crypt prose hardcoded into it, so a forge level sounds like a cry
 | File | Why |
 |---|---|
 | `src/main/resources/data/monsters.json` | 15 monster blueprints across 3 themes. **Content, not code** — you shouldn't spend this week inventing lore. |
-| `items/` — `Item`, `BasicWeapon`, `Armor`, `Potion`, `Treasure`, `Chest` | So a `ThemeKit` has loot to hand back. Deliberately minimal; Week 9 decorates these and Week 13 turns them into a Composite. |
+| `items/` — `Item`, `Weapon`, `Armor`, `Potion`, `Treasure`, `Chest` | So a `ThemeKit` has loot to hand back. Deliberately minimal; Week 9 decorates these and Week 13 turns them into a Composite. |
 | `GameConfig.readResource(...)` | Now public, so your factory can load `monsters.json` the same way config is loaded |
 
 ## Do this first

@@ -6,7 +6,7 @@ public abstract class WeaponDecorator implements Weapon {
     protected final Weapon wrapped;
 
     protected WeaponDecorator(Weapon wrapped) {
-        this.wrapped = Objects.requireNonNull(wrapped, "wrapped weapon must not be null");
+        this.wrapped = Objects.requireNonNull(wrapped, "a decorator must wrap something!");
     }
 
     protected abstract String prefix();
@@ -14,8 +14,13 @@ public abstract class WeaponDecorator implements Weapon {
     protected abstract int valueBonus();
 
     @Override
-    public String describe() {
-        return prefix() + " " + wrapped.describe();
+    public int getDamage() {
+        return wrapped.getDamage();
+    }
+
+    @Override
+    public int lifesteal() {
+        return wrapped.lifesteal();
     }
 
     @Override
@@ -33,13 +38,12 @@ public abstract class WeaponDecorator implements Weapon {
         return wrapped.getValue() + valueBonus();
     }
 
-    @Override
-    public int getDamage() {
-        return wrapped.getDamage();
-    }
+    public Weapon unwrap() { return wrapped; }
 
     @Override
-    public int lifesteal() {
-        return wrapped.lifesteal();
+    public String describe() {
+        return getName() + " [dmg " + getDamage() + "]"
+                + (lifesteal() > 0 ? " [drain " + lifesteal() + "]" : "")
+                + " (" + String.format("%.1f", getWeight()) + "kg, " + getValue() + "g";
     }
 }
