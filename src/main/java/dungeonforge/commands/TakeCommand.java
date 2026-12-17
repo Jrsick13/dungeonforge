@@ -10,31 +10,32 @@ public class TakeCommand extends AbstractCommand {
 
     @Override
     protected boolean doExecute() {
-        Item found = takeFromFloor();
-        if (found == null) found = takeFromChest();
+        Item found = null;
+        java.util.Iterator<Item> it = room().contents();
+        while (it.hasNext()) {
+            Item candidate = it.next();
+            if (matches(candidate)) {
+                found = candidate;
+                break;
+            }
+        }
 
         if (found == null) {
             bus().message("There is nothing like that here.");
             return false;
         }
+        if (!player().canCarry(found)) {
+            bus().message(String.format("The %s weighs %.1fkg and you are already carrying %.1f of %.1fkg.",
+                    found.getName(), found.getWeight(),
+                    player().carriedWeight(), player().carryCapacity()));
+            return false;
+        }
+        // US-10.4. Remove it only now that we know it has somewhere to go. Sprint 10 removed it
+        // first, so an item too heavy to carry left the room and arrived nowhere.
+        it.remove();
         player().addItem(found);
         bus().publish(GameEvent.message("You take " + found.getName() + "."));
         return true;
-    }
-
-    private Item takeFromFloor() {
-        for (Item i : room().getFloorItems()) {
-            if (matches(i)) { room().getFloorItems().remove(i); return i; }
-        }
-        return null;
-    }
-
-    private Item takeFromChest() {
-        if (!room().hasChest()) return null;
-        for (Item i : room().getChest().getContents()) {
-            if (matches(i)) { room().getChest().getContents().remove(i); return i; }
-        }
-        return null;
     }
 
     private boolean matches(Item i) {

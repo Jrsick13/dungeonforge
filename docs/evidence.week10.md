@@ -138,12 +138,12 @@ grep -c 'switch (d % ' src/main/java/dungeonforge/core/GameWorld.java
 
 | | Before | After |
 |---|---|---|
-| `GameWorld.java` lines | | |
-| times room creation is written | | |
-| times entrance flavour is written | | |
-| times the populate loop is written | | |
-| `switch` statements over level shape | | |
-| levels satisfying every invariant (seed 3) | | |
+| `GameWorld.java` lines |269 |128 |
+| times room creation is written |3 |1 |
+| times entrance flavour is written |3 |1 |
+| times the populate loop is written |4 |1 |
+| `switch` statements over level shape |1 |0 |
+| levels satisfying every invariant (seed 3) |2 of 4 |YES |
 
 *(Fill the After column at the end of the sprint. Nothing in it may be a guess.)*
 
@@ -154,13 +154,18 @@ grep -c 'switch (d % ' src/main/java/dungeonforge/core/GameWorld.java
 **Paste `git diff --stat HEAD~1` for the commit that added the fourth shape:**
 
 ```
-
+git diff --stat HEAD~1
+ docs/evidence.week10.md                                    | 10 +++++++++-
+ src/main/java/dungeonforge/generate/GeneratorRegistry.java |  1 +
+ src/main/java/dungeonforge/generate/SpokeGenerator.java    | 33 +++++++++++++++++++++++++++++++++
+ 3 files changed, 43 insertions(+), 1 deletion(-)
 ```
 
-**New files:** ______  **Modified files:** ______  **Lines added:** ______
+**New files:** __1____  **Modified files:** ___1___  **Lines added:** __34 total____
 
-**Is `GameWorld.java` in that diff?** ______ **Why not?**
+**Is `GameWorld.java` in that diff?** __NO____ **Why not?**
 
+Because we moved what varied, and the invariant methods out into a Template Method.
 
 ### The other half of the receipt — what the old design would have cost
 
@@ -196,11 +201,16 @@ Your fourth shape produces levels with no orphaned rooms and an empty entrance.
 
 **Find the reachability check in `SpokeGenerator.java`.** Where is it? ______
 
+Reachability is in the Abstract base class, and we didn't have to implement it in Spoke because it was an inherited invariant.
+
 **Find the entrance guard in `SpokeGenerator.java`.** Where is it? ______
+
+Entrance guard is in the Abstract base class, and we didn't have to implement it in Spoke because it was an inherited invariant.
 
 **In two or three sentences: explain how a class can satisfy an invariant it does not implement,
 and what had to be true of `generate()` for that to work.**
 
+It satisfies these invariants through inheriting the template method from the baseclass. That method had to be final and the invariant operations had to be private, so the subclass couldn't modify them, to gurantee the invariant.
 
 ---
 

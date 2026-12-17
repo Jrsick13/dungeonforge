@@ -1,6 +1,7 @@
 package dungeonforge.core;
 
 import dungeonforge.config.GameConfig;
+import dungeonforge.items.Armor;
 import dungeonforge.items.Item;
 import dungeonforge.items.Weapon;
 
@@ -72,6 +73,24 @@ public class Player extends Entity {
     }
 
     /** Hit points the equipped weapon gives back on a landed blow. Zero for bare hands. */
+    // ---- Week 14 (US-11.2): armor -----------------------------------------------------
+    private Armor wornArmor;
+
+    public Armor getWornArmor() { return wornArmor; }
+
+    /** Puts armor on and hands back what was worn before, or null. Pass null to take it off. */
+    public Armor wear(Armor armor) {
+        Armor previous = this.wornArmor;
+        this.wornArmor = armor;
+        return previous;
+    }
+
+    /** Base defense plus whatever is worn. DefenseStep asks this and nothing else. */
+    @Override
+    public int getDefense() {
+        return defense + (wornArmor == null ? 0 : wornArmor.getDefense());
+    }
+
     public int lifesteal() {
         return equippedWeapon == null ? 0 : equippedWeapon.lifesteal();
     }
@@ -98,6 +117,17 @@ public class Player extends Entity {
     public void addGold(int g)    { gold += g; }
     public void addXp(int x)      { xp += x; }
 
+
+    public double carriedWeight() {
+        double sum = 0;
+        for (Item i : inventory) sum += i.getWeight();
+        return sum;
+    }
+
+    public boolean canCarry(Item extra) {
+        return carriedWeight() + extra.getWeight() <= carryCapacity();
+    }
+
     /** Backpack capacity in kilograms, from config. */
     public double carryCapacity() {
         return GameConfig.getInstance().getDouble("carryCapacity");
@@ -109,9 +139,10 @@ public class Player extends Entity {
         // a real bug waiting to happen: the override above would never reach this line, and
         // `status` would keep reporting your unarmed damage forever. Call your own accessors.
         return name + "  HP " + hp + "/" + maxHp
-                + "  ATK " + getAttackPower() + "  DEF " + defense
+                + "  ATK " + getAttackPower() + "  DEF " + getDefense()
                 + "  Gold " + gold + "  XP " + xp
-                + "  Carry " + carryCapacity() + "kg"
-                + (equippedWeapon == null ? "  (unarmed)" : "  wielding " + equippedWeapon.describe());
+                + "  Carry " + String.format("%.1f", carriedWeight()) + "/" + carryCapacity() + "kg"
+                + (equippedWeapon == null ? "  (unarmed)" : "  wielding " + equippedWeapon.describe())
+                + (wornArmor == null ? "" : "  wearing " + wornArmor.getName());
     }
 }

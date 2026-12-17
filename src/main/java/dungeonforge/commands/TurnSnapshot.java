@@ -4,7 +4,10 @@ import dungeonforge.behavior.CombatStrategy;
 import dungeonforge.core.Monster;
 import dungeonforge.core.Player;
 import dungeonforge.core.Room;
+import dungeonforge.items.Armor;
+import dungeonforge.items.Chest;
 import dungeonforge.items.Item;
+import dungeonforge.items.LockedChest;
 import dungeonforge.items.Weapon;
 import dungeonforge.states.MonsterState;
 
@@ -38,8 +41,10 @@ public final class TurnSnapshot {
     private final List<Item> inventory;
     private final List<Monster> monsters;
     private final List<Item> floorItems;
-    private final List<Item> chestContents;
+    private final Map<Chest, List<Item>> chestContents = new IdentityHashMap<>();
     private final Weapon equipped;
+    private final Armor worn;
+    private final List<Runnable> lockMementos = new ArrayList<>();
 
     private final Map<Monster, Integer> monsterHp = new IdentityHashMap<>();
     private final Map<Monster, CombatStrategy> monsterStrategies = new IdentityHashMap<>();
@@ -55,11 +60,17 @@ public final class TurnSnapshot {
         this.xp = player.getXp();
         this.inventory = new ArrayList<>(player.getInventory());
         this.equipped = player.getEquippedWeapon();
+        this.worn = player.getWornArmor();
 
         this.monsters = new ArrayList<>(room.getMonsters());
         this.floorItems = new ArrayList<>(room.getFloorItems());
-        this.chestContents = room.getChest() == null
-                ? null : new ArrayList<>(room.getChest().getContents());
+        for (java.util.Iterator<Item> it = room.contents(); it.hasNext(); ) {
+            Item i = it.next();
+            if (i instanceof Chest c) chestContents.put(c, new ArrayList<>(c.getContents()));
+            // US-11.3. The line above cannot see through a LockedChest, and must not be able
+            // to. The proxy is asked for a way to restore itself instead.
+            if (i instanceof LockedChest lc) lockMementos.add(lc.memento());
+        }
 
         for (Monster m : room.getMonsters()) {
             monsterHp.put(m, m.getHp());
@@ -79,16 +90,17 @@ public final class TurnSnapshot {
         player.getInventory().clear();
         player.getInventory().addAll(inventory);
         player.equip(equipped);
+        player.wear(worn);
 
         room.getMonsters().clear();
         room.getMonsters().addAll(monsters);          // brings back anything that fled
         room.getFloorItems().clear();
         room.getFloorItems().addAll(floorItems);
-        if (chestContents != null && room.getChest() != null) {
-            room.getChest().getContents().clear();
-            room.getChest().getContents().addAll(chestContents);
+        for (Map.Entry<Chest, List<Item>> e : chestContents.entrySet()) {
+            e.getKey().getContents().clear();
+            e.getKey().getContents().addAll(e.getValue());
         }
-
+        for (Runnable putBack : lockMementos) putBack.run();
         for (Map.Entry<Monster, Integer> e : monsterHp.entrySet()) {
             e.getKey().setHp(e.getValue());
         }

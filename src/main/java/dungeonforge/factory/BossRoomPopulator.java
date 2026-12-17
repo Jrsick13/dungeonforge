@@ -2,6 +2,8 @@ package dungeonforge.factory;
 
 import dungeonforge.core.Monster;
 import dungeonforge.items.Chest;
+import dungeonforge.items.Item;
+import dungeonforge.items.LockedChest;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +19,16 @@ public class BossRoomPopulator extends RoomPopulator {
 
     public BossRoomPopulator(ThemeKit theme) { super(theme); }
 
+    /** The id of the lock on the hoard. The key that fits it carries the same id. */
+    public static final String HOARD_LOCK = "hoard";
+
     @Override public String kind() { return "boss"; }
+
+    /** The hoard goes into the room behind a lock. Nothing else in this class changed. */
+    @Override
+    protected Item present(Chest chest, int depth) {
+        return new LockedChest(chest, HOARD_LOCK);
+    }
 
     @Override
     protected List<Monster> createEncounter(int depth) {
